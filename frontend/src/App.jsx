@@ -788,9 +788,7 @@ export default function App() {
         
         <div>
           {/* Brand Header — BIBLIOTECA CALIXO + SABER DE ALEJANDRÍA completos sin puntos suspensivos (Acceso oculto Admin: Doble clic o 5 clics) */}
-          <div className={`border-b flex items-center ${
-            sidebarCollapsed ? 'flex-col justify-center gap-2 px-2 py-4' : 'justify-between gap-2 px-4 py-5'
-          } ${
+          <div className={`px-4 py-5 border-b flex items-center justify-between gap-2 ${
             isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'
           }`}>
             <div
@@ -905,11 +903,9 @@ export default function App() {
         </div>
 
         {/* Sidebar Footer: Panel Inferior Izquierdo (Iniciar Sesión para visitantes | Sesión Activa para usuarios logueados) */}
-        <div className={`border-t space-y-2.5 ${
-          sidebarCollapsed ? 'p-2.5 flex flex-col items-center' : 'p-4'
-        } ${isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'}`}>
+        <div className={`p-4 border-t space-y-2.5 ${isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'}`}>
           {!isLoggedIn && !isAdminMode ? (
-            <div className={sidebarCollapsed ? 'flex justify-center w-full' : 'space-y-2'}>
+            <div className="space-y-2">
               {!sidebarCollapsed && (
                 <p className="text-[11px] text-[#64748B] leading-snug px-1">
                   Catálogo de consulta libre. Inicia sesión para pedir préstamos o comprar libros.
@@ -921,9 +917,7 @@ export default function App() {
                   setPendingAuthMessage('');
                   setAuthModalOpen(true);
                 }}
-                className={`gold-glow-btn flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95 ${
-                  sidebarCollapsed ? 'w-11 h-11 p-0' : 'w-full py-2.5 px-3'
-                }`}
+                className="w-full gold-glow-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95"
                 title="Iniciar Sesión como Cliente o Administrador"
               >
                 <User className="w-4 h-4 shrink-0" />
@@ -935,18 +929,14 @@ export default function App() {
               {/* Card Usuario Activo */}
               <div 
                 onClick={() => setUserProfileModalOpen(true)}
-                className={`rounded-xl border transition-all cursor-pointer ${
-                  sidebarCollapsed
-                    ? 'w-11 h-11 p-0 flex items-center justify-center'
-                    : 'w-full p-3.5'
-                } ${
+                className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                   isLight
                     ? 'bg-white border-[#E2E8F0] hover:border-[#D4AF37] shadow-xs'
                     : 'bg-[#1E293B] border-[#334155] hover:border-[#D4AF37]/40'
                 }`}
                 title="Ver Historial y Perfil de Usuario"
               >
-                <div className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'}`}>
+                <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 flex items-center justify-center text-[#D4AF37] shrink-0">
                     <User className="w-4 h-4" />
                   </div>
