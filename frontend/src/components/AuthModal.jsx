@@ -45,12 +45,6 @@ export default function AuthModal({
       nombre: 'Dylan Calix',
       email: 'dylan.calix@ujcv.edu.hn',
       password: 'calixo1981'
-    },
-    {
-      id: 'ADMIN-TEMP-01',
-      nombre: 'Ing. Evaluador (Temporal)',
-      email: 'ingeniero@calixo.edu.hn',
-      password: 'revisor2026'
     }
   ];
 
