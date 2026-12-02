@@ -39,8 +39,23 @@ export default function AuthModal({
 
   if (!isOpen) return null;
 
-  const ADMIN_EMAIL = 'dylan.calix@ujcv.edu.hn';
-  const ADMIN_PASS = 'calixo1981';
+  const ADMIN_ACCOUNTS = [
+    {
+      id: 'ADMIN-01',
+      nombre: 'Dylan Calix',
+      email: 'dylan.calix@ujcv.edu.hn',
+      password: 'calixo1981'
+    },
+    {
+      id: 'ADMIN-TEMP-01',
+      nombre: 'Ing. Evaluador (Temporal)',
+      email: 'ingeniero@calixo.edu.hn',
+      password: 'revisor2026'
+    }
+  ];
+
+  const findAdminByEmail = (cleanEmail) =>
+    ADMIN_ACCOUNTS.find(a => a.email.toLowerCase() === cleanEmail);
 
   const getSavedAccounts = () => {
     try {
@@ -76,13 +91,14 @@ export default function AuthModal({
       return;
     }
 
-    // 1. Verificación de Administrador Oficial (Dylan Calix)
-    if (cleanEmail === ADMIN_EMAIL) {
-      if (cleanPass === ADMIN_PASS) {
+    // 1. Verificación de Cuentas de Administrador (Oficial y Temporal de Revisión)
+    const adminMatch = findAdminByEmail(cleanEmail);
+    if (adminMatch) {
+      if (cleanPass === adminMatch.password) {
         onLoginSuccess({
-          id: 'ADMIN-01',
-          nombre: 'Dylan Calix',
-          email: ADMIN_EMAIL,
+          id: adminMatch.id,
+          nombre: adminMatch.nombre,
+          email: adminMatch.email,
           role: 'Bibliotecario',
           isAdmin: true
         });
@@ -144,7 +160,7 @@ export default function AuthModal({
       return;
     }
 
-    if (cleanEmail === ADMIN_EMAIL) {
+    if (findAdminByEmail(cleanEmail)) {
       setError('Este correo institucional está reservado para el Administrador.');
       return;
     }
@@ -175,7 +191,7 @@ export default function AuthModal({
       setError('Ingresa tu correo electrónico para recuperar tu acceso.');
       return;
     }
-    if (email.trim().toLowerCase() === ADMIN_EMAIL) {
+    if (findAdminByEmail(email.trim().toLowerCase())) {
       setError('Para la cuenta de administrador, utiliza tu clave institucional asignada.');
       return;
     }
@@ -185,7 +201,7 @@ export default function AuthModal({
   const handleGoogleContinue = () => {
     setError('');
     const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === ADMIN_EMAIL) {
+    if (findAdminByEmail(cleanEmail)) {
       setError('El administrador debe ingresar con su contraseña institucional.');
       return;
     }

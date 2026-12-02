@@ -15,28 +15,18 @@ export default function DynamicBookCover({
   className = "w-full h-full object-cover",
   aspectRatio = "aspect-[2/3]"
 }) {
-  const isLocalHost =
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-  const initialUrl =
-    coverUrl && (!coverUrl.startsWith('/static/') || isLocalHost)
-      ? coverUrl
-      : getOpenLibraryUrl(isbn) || coverUrl;
+  const initialUrl = coverUrl || getOpenLibraryUrl(isbn);
 
   const [imgSrc, setImgSrc] = useState(initialUrl);
   const [hasFailedAll, setHasFailedAll] = useState(false);
   const [triedOpenLib, setTriedOpenLib] = useState(false);
 
   useEffect(() => {
-    const nextUrl =
-      coverUrl && (!coverUrl.startsWith('/static/') || isLocalHost)
-        ? coverUrl
-        : getOpenLibraryUrl(isbn) || coverUrl;
+    const nextUrl = coverUrl || getOpenLibraryUrl(isbn);
     setImgSrc(nextUrl);
     setHasFailedAll(false);
     setTriedOpenLib(false);
-  }, [coverUrl, isbn, isLocalHost]);
+  }, [coverUrl, isbn]);
 
   function getCleanIsbn(rawIsbn) {
     if (!rawIsbn) return '';
