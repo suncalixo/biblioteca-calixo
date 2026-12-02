@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ShoppingBag, Calendar, Trash2, ArrowRight, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShoppingBag, Calendar, Trash2, X, AlertCircle } from 'lucide-react';
 import DynamicBookCover from './DynamicBookCover';
 
 export default function CartModal({ 
@@ -12,12 +12,19 @@ export default function CartModal({
   onConfirmBatchLoan, 
   onConfirmBatchSale 
 }) {
-  if (!isOpen) return null;
-
   const [clienteId, setClienteId] = useState(clientes.length > 0 ? clientes[0].id : '');
   const [diasPrestamo, setDiasPrestamo] = useState(14);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen && clientes.length > 0 && !clientes.some(c => c.id === clienteId)) {
+      setClienteId(clientes[0].id);
+    }
+    if (isOpen) setError('');
+  }, [isOpen, clientes, clienteId]);
+
+  if (!isOpen) return null;
 
   const totalVenta = cartItems.reduce((acc, item) => acc + (item.precio_venta || 0) * (item.quantity || 1), 0);
   const totalAlquiler = cartItems.reduce((acc, item) => acc + (item.precio_prestamo || 0) * (item.quantity || 1), 0);
@@ -57,29 +64,33 @@ export default function CartModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-[#101827] border border-[#D6A52C]/30 rounded-3xl shadow-2xl p-6 md:p-8 text-[#F7F8FA] my-8 max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 editorial-modal-backdrop overflow-y-auto">
+      <div className="relative w-full max-w-2xl editorial-modal rounded-3xl p-6 md:p-8 my-8 max-h-[90vh] flex flex-col">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+        <div className="flex items-center justify-between pb-4 border-b border-theme">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#D6A52C]/10 border border-[#D6A52C]/30 flex items-center justify-center text-[#D6A52C]">
+            <div className="w-10 h-10 rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 flex items-center justify-center text-theme-gold">
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif-title text-xl font-bold text-[#F7F8FA]">
+              <h3 className="font-serif-title text-xl font-bold text-theme-main">
                 Carrito de Obras & Reservas
               </h3>
-              <p className="text-xs text-[#8793A7]">{cartItems.length} libro(s) seleccionado(s)</p>
+              <p className="text-xs text-theme-secondary">{cartItems.length} libro(s) seleccionado(s)</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-[#8793A7] hover:text-[#F7F8FA] hover:bg-white/5 cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl text-theme-secondary hover:text-theme-main editorial-subsurface cursor-pointer transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="my-3 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl text-xs flex items-center gap-2">
+          <div className="my-3 p-3 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl text-xs flex items-center gap-2 font-medium">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -88,18 +99,18 @@ export default function CartModal({
         {/* Lista de Items */}
         <div className="flex-1 overflow-y-auto space-y-3 py-4 pr-2 scrollbar-thin">
           {cartItems.length === 0 ? (
-            <div className="text-center py-12 text-[#8793A7]">
-              <ShoppingBag className="w-12 h-12 text-[#8793A7]/40 mx-auto mb-3" />
-              <p className="text-sm font-semibold">Tu carrito de reservas está vacío.</p>
+            <div className="text-center py-12 text-theme-secondary">
+              <ShoppingBag className="w-12 h-12 text-theme-muted opacity-50 mx-auto mb-3" />
+              <p className="text-sm font-semibold text-theme-main">Tu carrito de reservas está vacío.</p>
               <p className="text-xs mt-1">Explora el catálogo y añade obras para compras o préstamos múltiples.</p>
             </div>
           ) : (
             cartItems.map((item) => (
               <div 
                 key={item.isbn}
-                className="flex items-center justify-between p-3 bg-[#080D17] border border-white/5 rounded-2xl gap-3 hover:border-white/10 transition-colors"
+                className="flex items-center justify-between p-3 editorial-subsurface rounded-2xl gap-3 transition-colors"
               >
-                <div className="w-12 h-16 rounded-lg overflow-hidden shrink-0 border border-white/10">
+                <div className="w-12 h-16 rounded-lg overflow-hidden shrink-0 border border-theme">
                   <DynamicBookCover 
                     isbn={item.isbn} 
                     title={item.titulo} 
@@ -108,18 +119,19 @@ export default function CartModal({
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-bold text-xs text-[#F7F8FA] truncate">{item.titulo}</h4>
-                  <p className="text-[11px] text-[#D6A52C] truncate">{item.autor}</p>
-                  <div className="flex gap-3 text-[10px] font-mono-code text-[#8793A7] mt-1">
-                    <span>Venta: <strong className="text-emerald-400">Lps. {item.precio_venta?.toFixed(2)}</strong></span>
-                    <span>Alquiler: <strong className="text-purple-400">Lps. {item.precio_prestamo?.toFixed(2)}</strong></span>
+                  <h4 className="font-bold text-xs text-theme-main truncate">{item.titulo}</h4>
+                  <p className="text-[11px] text-theme-gold font-medium truncate">{item.autor}</p>
+                  <div className="flex flex-wrap gap-3 text-[10px] font-mono-code text-theme-secondary mt-1">
+                    <span>Venta: <strong className="text-theme-price">Lps. {Number(item.precio_venta || 0).toFixed(2)}</strong></span>
+                    <span>Alquiler: <strong className="text-theme-price">Lps. {Number(item.precio_prestamo || 0).toFixed(2)}</strong></span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-[#8793A7] font-mono-code">Cant: {item.quantity || 1}</span>
+                  <span className="text-xs text-theme-secondary font-mono-code">Cant: {item.quantity || 1}</span>
                   <button
+                    type="button"
                     onClick={() => onRemoveItem(item.isbn)}
-                    className="p-1.5 text-[#8793A7] hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+                    className="p-1.5 text-theme-secondary hover:text-rose-500 rounded-lg transition-colors cursor-pointer"
                     title="Eliminar del carrito"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -131,16 +143,16 @@ export default function CartModal({
         </div>
 
         {cartItems.length > 0 && (
-          <div className="pt-4 border-t border-white/10 space-y-4">
+          <div className="pt-4 border-t border-theme space-y-4">
             
             {/* Selector de Cliente y Días */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#080D17] p-3.5 rounded-2xl border border-white/5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 editorial-subsurface p-3.5 rounded-2xl">
               <div>
-                <label className="block text-[11px] font-semibold text-[#8793A7] mb-1">Cliente / Usuario:</label>
+                <label className="block text-[11px] font-semibold text-theme-secondary mb-1">Cliente / Usuario:</label>
                 <select
                   value={clienteId}
                   onChange={e => setClienteId(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-[#101827] border border-white/10 rounded-xl text-xs text-[#F7F8FA] focus:outline-none focus:border-[#D6A52C]"
+                  className="w-full px-3 py-2 editorial-input rounded-xl text-xs font-medium"
                 >
                   {clientes.map(c => (
                     <option key={c.id} value={c.id}>
@@ -151,50 +163,53 @@ export default function CartModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#8793A7] mb-1">Días de Préstamo (si aplica):</label>
+                <label className="block text-[11px] font-semibold text-theme-secondary mb-1">Días de Préstamo (si aplica):</label>
                 <input
                   type="number"
                   min={1}
                   max={60}
                   value={diasPrestamo}
-                  onChange={e => setDiasPrestamo(parseInt(e.target.value) || 14)}
-                  className="w-full px-3 py-1.5 bg-[#101827] border border-white/10 rounded-xl text-xs text-[#F7F8FA] font-mono-code focus:outline-none focus:border-[#D6A52C]"
+                  onChange={e => setDiasPrestamo(parseInt(e.target.value, 10) || 14)}
+                  className="w-full px-3 py-2 editorial-input rounded-xl text-xs font-mono-code font-medium"
                 />
               </div>
             </div>
 
             {/* Totales Resumen */}
-            <div className="flex items-center justify-between px-2 text-xs">
-              <span className="text-[#8793A7]">
-                Total Compra: <strong className="text-emerald-400 font-mono-code text-sm">Lps. {totalVenta.toFixed(2)}</strong>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-xs">
+              <span className="text-theme-secondary">
+                Total Compra: <strong className="text-theme-price font-mono-code text-sm">Lps. {totalVenta.toFixed(2)}</strong>
               </span>
-              <span className="text-[#8793A7]">
-                Total Préstamo: <strong className="text-purple-400 font-mono-code text-sm">Lps. {totalAlquiler.toFixed(2)}</strong>
+              <span className="text-theme-secondary">
+                Total Préstamo: <strong className="text-theme-price font-mono-code text-sm">Lps. {totalAlquiler.toFixed(2)}</strong>
               </span>
             </div>
 
             {/* Acciones de Checkout */}
-            <div className="flex gap-2.5">
+            <div className="flex flex-wrap sm:flex-nowrap gap-2.5">
               <button
+                type="button"
                 onClick={onClearCart}
-                className="px-3 py-2 text-xs text-[#8793A7] hover:text-[#F7F8FA] bg-white/[0.04] rounded-xl hover:bg-white/[0.08] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-theme-secondary hover:text-theme-main editorial-subsurface rounded-xl cursor-pointer transition-colors"
               >
                 Vaciar
               </button>
 
               <button
+                type="button"
                 onClick={handleCheckoutLoan}
                 disabled={processing}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gradient-to-r from-purple-600 to-purple-500 hover:brightness-110 text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 btn-editorial-secondary rounded-xl text-xs cursor-pointer disabled:opacity-50 active:scale-95"
               >
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-4 h-4 text-theme-gold" />
                 <span>Confirmar Préstamo de Lote</span>
               </button>
 
               <button
+                type="button"
                 onClick={handleCheckoutSale}
                 disabled={processing}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:brightness-110 text-[#080D17] rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 btn-editorial-primary rounded-xl text-xs cursor-pointer disabled:opacity-50 active:scale-95"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Confirmar Compra de Lote</span>

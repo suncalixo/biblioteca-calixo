@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Calixo - Inspirada en la Biblioteca de Alejandría</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <div class="app-layout">
+        <!-- ============================================== -->
+        <!-- BARRA LATERAL IZQUIERDA (DARK THEME ALEJANDRÍA) -->
+        <!-- ============================================== -->
+        <aside class="app-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo" title="Biblioteca Calixo - Inspirada en la Gran Biblioteca de Alejandría">
+                    <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="alexandriaGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#FDE047" />
+                                <stop offset="45%" stop-color="#EAB308" />
+                                <stop offset="100%" stop-color="#92400E" />
+                            </linearGradient>
+                            <linearGradient id="flameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                                <stop offset="0%" stop-color="#DC2626" />
+                                <stop offset="50%" stop-color="#F59E0B" />
+                                <stop offset="100%" stop-color="#FEF08A" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Medallón Clásico con Ribete de Alejandría -->
+                        <circle cx="32" cy="32" r="30" stroke="url(#alexandriaGold)" stroke-width="2.2" fill="#0E1626" />
+                        <circle cx="32" cy="32" r="26.5" stroke="url(#alexandriaGold)" stroke-width="0.8" stroke-dasharray="2 2" fill="none" opacity="0.75" />
+                        <!-- Frontón Griego del Templo de Alejandría -->
+                        <polygon points="32,13 14,23 50,23" fill="url(#alexandriaGold)" />
+                        <polygon points="32,16 19,23 45,23" fill="#0B0F19" />
+                        <!-- Flama Sagrada del Saber en el Frontón -->
+                        <path d="M32 16.5 C30.2 18.5 29.8 20 30.7 21.6 C31.3 22.6 32.7 22.6 33.3 21.6 C34.2 20 33.8 18.5 32 16.5 Z" fill="url(#flameGrad)" />
+                        <!-- Entablamiento y Arquitrabe -->
+                        <rect x="15" y="23" width="34" height="3" fill="url(#alexandriaGold)" rx="0.5" />
+                        <!-- 4 Columnas Corintias Clásicas -->
+                        <rect x="17.5" y="26" width="3.2" height="18" fill="url(#alexandriaGold)" rx="0.4" />
+                        <rect x="25.5" y="26" width="3.2" height="18" fill="url(#alexandriaGold)" rx="0.4" />
+                        <rect x="35.3" y="26" width="3.2" height="18" fill="url(#alexandriaGold)" rx="0.4" />
+                        <rect x="43.3" y="26" width="3.2" height="18" fill="url(#alexandriaGold)" rx="0.4" />
+                        <!-- Pergamino de Papiro en el Pórtico Central -->
+                        <path d="M29.5 34.5 Q32 33 34.5 34.5 L34.5 39.5 Q32 38 29.5 39.5 Z" fill="#FEF08A" opacity="0.9" />
+                        <!-- Estilóbato / Base Monumental (Crepidoma) -->
+                        <rect x="14" y="44" width="36" height="3" fill="url(#alexandriaGold)" rx="0.5" />
+                        <rect x="12" y="47" width="40" height="3.5" fill="url(#alexandriaGold)" rx="0.5" />
+                        <!-- Corona de Laurel Clásica en la Base -->
+                        <path d="M22 52.5 Q32 55.5 42 52.5" stroke="url(#alexandriaGold)" stroke-width="1.6" stroke-linecap="round" fill="none" />
+                    </svg>
+                </div>
+                <div class="sidebar-brand-text">
+                    <h2>BIBLIOTECA CALIXO</h2>
+                    <span class="sub-brand">Saber de Alejandría</span>
+                </div>
+            </div>
+
+            <!-- NAVEGACIÓN VERTICAL -->
+            <nav class="sidebar-nav" role="tablist">
+                <button class="nav-item active" id="tab-btn-catalogo" onclick="switchTab('catalogo')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                        <path d="M6 6h10"/>
+                        <path d="M6 10h10"/>
+                        <path d="M6 14h6"/>
+                    </svg>
+                    <span>Catálogo por Géneros</span>
+                </button>
+
+                <button class="nav-item" id="tab-btn-prestamos" onclick="switchTab('prestamos')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 2v4M8 2v4M3 10h18"/>
+                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                    </svg>
+                    <span>Préstamos y Alquileres</span>
+                </button>
+
+                <button class="nav-item" id="tab-btn-ventas" onclick="switchTab('ventas')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <path d="M16 10a4 4 0 0 1-8 0"/>
+                    </svg>
+                    <span>Ventas de Libros</span>
+                </button>
+
+                <button class="nav-item" id="tab-btn-clientes" onclick="switchTab('clientes')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Clientes y Roles</span>
+                </button>
+
+                <button class="nav-item" id="tab-btn-reportes" onclick="switchTab('reportes')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                    <span>Centro de Reportes</span>
+                </button>
+            </nav>
+
+            <!-- PIE DE LA BARRA LATERAL: PERFIL & CONTROL -->
+            <div class="sidebar-footer">
+                <div class="user-profile-card">
+                    <div class="user-avatar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="8" r="5"/>
+                            <path d="M20 21a8 8 0 1 0-16 0"/>
+                        </svg>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">Usuario Activo</span>
+                        <span id="role-badge" class="badge-role-gold">Bibliotecario</span>
+                    </div>
+                </div>
+
+                <button class="btn-restore-data" onclick="restablecerDatos()" title="Restablecer base de datos inicial">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    <span>Restaurar Datos</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ============================================== -->
+        <!-- ÁREA PRINCIPAL DEL SISTEMA                     -->
+        <!-- ============================================== -->
+        <div class="app-main-wrapper">
+            <!-- BARRA SUPERIOR DE AJUSTES & ESTADÍSTICAS (DARK THEME) -->
+            <header class="top-settings-bar">
+                <div class="topbar-left">
+                    <h1 id="topbar-view-title">Catálogo de Obras</h1>
+                    <span class="tagline">Inspirada en el Saber de Alejandría &bull; Catálogo por Géneros</span>
+                </div>
+
+                <div class="topbar-right">
+                    <!-- CHIPS RESUMEN ESTADÍSTICO -->
+                    <div class="topbar-stats-group">
+                        <div class="topbar-stat-pill" title="Títulos registrados en el catálogo">
+                            <span class="pill-label">Libros:</span>
+                            <strong id="stat-total-libros" class="pill-val">0</strong>
+                        </div>
+                        <div class="topbar-stat-pill" title="Préstamos activos en curso">
+                            <span class="pill-label">Alquileres:</span>
+                            <strong id="stat-prestamos-activos" class="pill-val val-amber">0</strong>
+                        </div>
+                        <div class="topbar-stat-pill" title="Total recaudado por ventas">
+                            <span class="pill-label">Ventas:</span>
+                            <strong id="stat-total-ingresos" class="pill-val val-emerald">Lps. 0.00</strong>
+                        </div>
+                    </div>
+
+                    <!-- SELECTOR DE ROL DE USUARIO -->
+                    <div class="role-selector-box">
+                        <span class="role-label">Modo:</span>
+                        <div class="role-select-wrapper">
+                            <select id="active-role" onchange="cambiarRol(this.value)">
+                                <option value="Bibliotecario" selected>Bibliotecario</option>
+                                <option value="Estudiante">Estudiante</option>
+                                <option value="Lector">Lector</option>
+                                <option value="Comprador">Comprador</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- LIENZO DE CONTENIDO DE LOS LIBROS (LUMINOSO, ELEGANTE Y VISIBLE) -->
+            <main class="app-content">
+
+                <!-- ============================================== -->
+                <!-- PESTAÑA 1: CATÁLOGO POR GÉNEROS LITERARIOS    -->
+                <!-- ============================================== -->
+                <section id="view-catalogo" class="view-panel active">
+                    <div class="content-toolbar">
+                        <div class="toolbar-search-area">
+                            <div class="search-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                </svg>
+                                <input type="text" id="catalogo-search" placeholder="Buscar por título, autor, género o ISBN..." oninput="filtrarCatalogo()">
+                                <button class="clear-search-btn" onclick="limpiarBusquedaCatalogo()" title="Limpiar búsqueda">✕</button>
+                            </div>
+
+                            <div class="view-toggle">
+                                <button class="toggle-btn active" id="btn-view-cards" onclick="setCatalogViewMode('cards')" title="Vista en tarjetas con portadas">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                </button>
+                                <button class="toggle-btn" id="btn-view-table" onclick="setCatalogViewMode('table')" title="Vista en tabla de datos">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="toolbar-actions admin-only">
+                            <button class="btn btn-primary" onclick="abrirModalLibro()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                                Registrar Nuevo Libro
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CHIPS DE GÉNEROS LITERARIOS (10 POR GÉNERO) -->
+                    <div class="genre-chips-container" id="genre-chips">
+                        <!-- Generado dinámicamente -->
+                    </div>
+
+                    <!-- GRID DE TARJETAS DE LIBROS (CLARAS Y VISIBLES CON PORTADAS REALES) -->
+                    <div class="books-grid" id="books-grid">
+                        <!-- Tarjetas dinámicas -->
+                    </div>
+
+                    <!-- TABLA DE LIBROS (VISTA ALTERNATIVA) -->
+                    <div class="table-responsive hidden" id="books-table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Portada</th>
+                                    <th>ISBN</th>
+                                    <th>Título de la Obra</th>
+                                    <th>Autor</th>
+                                    <th>Género Literario</th>
+                                    <th>P. Venta</th>
+                                    <th>P. Préstamo</th>
+                                    <th>Stock</th>
+                                    <th>Estado</th>
+                                    <th class="text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="books-table-body">
+                                <!-- Filas dinámicas -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ESTADO VACÍO -->
+                    <div id="catalogo-empty" class="empty-state hidden">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <h3>No se encontraron libros</h3>
+                        <p>Intenta con otro término de búsqueda o selecciona otro género literario.</p>
+                        <button class="btn btn-outline" onclick="limpiarBusquedaCatalogo()">Restablecer Filtros</button>
+                    </div>
+                </section>
+
+
+                <!-- ============================================== -->
+                <!-- PESTAÑA 2: PRÉSTAMOS Y DEVOLUCIONES           -->
+                <!-- ============================================== -->
+                <section id="view-prestamos" class="view-panel">
+                    <div class="panel-header-clean">
+                        <div class="panel-title-area">
+                            <h2>Control de Préstamos y Devoluciones</h2>
+                            <p class="panel-desc">Registro digital automatizado con cálculo de fechas límites y restitución inmediata de inventario.</p>
+                        </div>
+                        <div class="panel-actions">
+                            <button class="btn btn-purple" onclick="abrirModalPrestamo()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                                Registrar Nuevo Préstamo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="content-toolbar">
+                        <div class="search-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="prestamos-search" placeholder="Buscar préstamo por cliente, libro o fecha..." oninput="renderPrestamos()">
+                        </div>
+                        <div class="filter-group">
+                            <select id="prestamos-filter-status" onchange="renderPrestamos()">
+                                <option value="todos">Todos los Préstamos</option>
+                                <option value="activos" selected>Solo Préstamos Activos (En Alquiler)</option>
+                                <option value="devueltos">Solo Préstamos Devueltos</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha Salida</th>
+                                    <th>Fecha Límite</th>
+                                    <th>Cliente</th>
+                                    <th>Libro Solicitado</th>
+                                    <th>¿Devuelto?</th>
+                                    <th>Estado</th>
+                                    <th class="text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prestamos-table-body">
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="prestamos-empty" class="empty-state hidden">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 2v4M8 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/></svg>
+                        <h3>No hay registros de préstamos</h3>
+                        <p>Presiona "Registrar Nuevo Préstamo" para asignar una obra a un lector o estudiante.</p>
+                    </div>
+                </section>
+
+
+                <!-- ============================================== -->
+                <!-- PESTAÑA 3: VENTAS DE LIBROS                   -->
+                <!-- ============================================== -->
+                <section id="view-ventas" class="view-panel">
+                    <div class="panel-header-clean">
+                        <div class="panel-title-area">
+                            <h2>Registro Histórico de Ventas</h2>
+                            <p class="panel-desc">Venta directa de ejemplares físicos con rebaja de stock y generación de recibo digital.</p>
+                        </div>
+                        <div class="panel-actions">
+                            <button class="btn btn-emerald" onclick="abrirModalVenta()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                                Registrar Nueva Venta
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="content-toolbar">
+                        <div class="search-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="ventas-search" placeholder="Buscar venta por cliente, libro o fecha..." oninput="renderVentas()">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID Venta</th>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th>Libro Vendido</th>
+                                    <th class="text-center">Cantidad</th>
+                                    <th class="text-right">Total Cobrado</th>
+                                    <th class="text-right">Comprobante</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ventas-table-body">
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="ventas-empty" class="empty-state hidden">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        <h3>No se han registrado ventas</h3>
+                        <p>Usa el botón de arriba para registrar la compra de un ejemplar.</p>
+                    </div>
+                </section>
+
+
+                <!-- ============================================== -->
+                <!-- PESTAÑA 4: CLIENTES Y ROLES                   -->
+                <!-- ============================================== -->
+                <section id="view-clientes" class="view-panel">
+                    <div class="panel-header-clean">
+                        <div class="panel-title-area">
+                            <h2>Directorio de Usuarios y Clientes</h2>
+                            <p class="panel-desc">Administración de usuarios clasificados por roles (Estudiantes, Lectores, Compradores y Bibliotecarios).</p>
+                        </div>
+                        <div class="panel-actions admin-only">
+                            <button class="btn btn-primary" onclick="abrirModalCliente()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                                Registrar Nuevo Cliente
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="content-toolbar">
+                        <div class="search-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="clientes-search" placeholder="Buscar cliente por nombre, ID o correo..." oninput="filtrarClientes()">
+                        </div>
+                        <div class="filter-group">
+                            <select id="clientes-filter-rol" onchange="filtrarClientes()">
+                                <option value="todos">Todos los Roles</option>
+                                <option value="Estudiante">Estudiantes</option>
+                                <option value="Lector">Lectores</option>
+                                <option value="Comprador">Compradores</option>
+                                <option value="Bibliotecario">Bibliotecarios</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Identidad / ID</th>
+                                    <th>Nombre Completo</th>
+                                    <th>Rol</th>
+                                    <th>Correo Electrónico</th>
+                                    <th>Teléfono</th>
+                                    <th>Dirección</th>
+                                    <th class="text-right admin-only">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientes-table-body">
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="clientes-empty" class="empty-state hidden">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        <h3>No se encontraron clientes</h3>
+                        <p>Verifica el filtro o registra un nuevo usuario en el sistema.</p>
+                    </div>
+                </section>
+
+
+                <!-- ============================================== -->
+                <!-- PESTAÑA 5: REPORTES Y EXPORTACIONES           -->
+                <!-- ============================================== -->
+                <section id="view-reportes" class="view-panel">
+                    <div class="panel-header-clean">
+                        <div class="panel-title-area">
+                            <h2>Centro de Exportación de Reportes</h2>
+                            <p class="panel-desc">Descarga los registros en formatos oficiales Microsoft Word, Excel, Adobe PDF y copia de seguridad JSON.</p>
+                        </div>
+                    </div>
+
+                    <div class="export-cards-grid">
+                        <!-- EXPORTAR A WORD -->
+                        <div class="export-card">
+                            <div class="export-badge badge-word">Microsoft Word</div>
+                            <div class="export-icon icon-word">
+                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="8" y1="13" x2="16" y2="13"/>
+                                    <line x1="8" y1="17" x2="16" y2="17"/>
+                                </svg>
+                            </div>
+                            <h3>Informe General (.docx)</h3>
+                            <p>Documento Word formal con portada, cuadros estadísticos, inventario completo y tablas de ventas y préstamos.</p>
+                            <a href="/api/export/word" class="btn btn-word" download>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Descargar Word (.docx)
+                            </a>
+                        </div>
+
+                        <!-- EXPORTAR A EXCEL -->
+                        <div class="export-card">
+                            <div class="export-badge badge-excel">Microsoft Excel</div>
+                            <div class="export-icon icon-excel">
+                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="3" y1="9" x2="21" y2="9"/>
+                                    <line x1="3" y1="15" x2="21" y2="15"/>
+                                    <line x1="9" y1="3" x2="9" y2="21"/>
+                                    <line x1="15" y1="3" x2="15" y2="21"/>
+                                </svg>
+                            </div>
+                            <h3>Planilla de Datos (.xlsx)</h3>
+                            <p>Libro de cálculo multi-hoja con pestañas estilizadas para Libros, Ventas, Préstamos y Clientes con fórmulas de totales.</p>
+                            <a href="/api/export/excel" class="btn btn-excel" download>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Descargar Excel (.xlsx)
+                            </a>
+                        </div>
+
+                        <!-- EXPORTAR A PDF -->
+                        <div class="export-card">
+                            <div class="export-badge badge-pdf">Adobe PDF</div>
+                            <div class="export-icon icon-pdf">
+                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <path d="M9 15h6"/>
+                                </svg>
+                            </div>
+                            <h3>Documento PDF (.pdf)</h3>
+                            <p>Reporte membretado de alta fidelidad listo para impresión con cuadros de auditoría y balance general.</p>
+                            <a href="/api/export/pdf" class="btn btn-pdf" download>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Descargar PDF (.pdf)
+                            </a>
+                        </div>
+
+                        <!-- EXPORTAR / GUARDAR JSON -->
+                        <div class="export-card">
+                            <div class="export-badge badge-json">Respaldo JSON</div>
+                            <div class="export-icon icon-json">
+                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M4 7V4a2 2 0 0 1 2-2h8.5L20 7.5V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <path d="M2 15h10"/>
+                                    <path d="m9 18 3-3-3-3"/>
+                                </svg>
+                            </div>
+                            <h3>Persistencia JSON (.json)</h3>
+                            <p>Descarga la base de datos completa persistida en JSON para respaldo, restauración o auditoría de integridad.</p>
+                            <a href="/api/export/json" class="btn btn-json" download="biblioteca_calixo_backup.json">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Descargar JSON (.json)
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL 1: REGISTRAR / EDITAR LIBRO             -->
+    <!-- ============================================== -->
+    <div id="modal-libro" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-libro')">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="modal-libro-title">Registrar Nuevo Libro</h3>
+                <button class="modal-close-btn" onclick="cerrarModal('modal-libro')">&times;</button>
+            </div>
+            <form id="form-libro" onsubmit="guardarLibro(event)">
+                <div class="modal-body">
+                    <div id="modal-libro-alert" class="alert alert-danger hidden"></div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="libro-isbn">ISBN <span class="required">*</span></label>
+                            <input type="text" id="libro-isbn" placeholder="Ej: 111-1 o 978-0553103540" required>
+                            <small class="field-hint">Identificador único del libro.</small>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="libro-genero">Género Literario <span class="required">*</span></label>
+                            <input type="text" id="libro-genero" list="lista-generos" placeholder="Ej: Fantasía Épica, Ciencia Ficción" required>
+                            <datalist id="lista-generos">
+                                <option value="Fantasía Épica"></option>
+                                <option value="Ciencia Ficción"></option>
+                                <option value="Clásicos"></option>
+                                <option value="Realismo Mágico"></option>
+                                <option value="Distopía y Misterio"></option>
+                                <option value="Historia y Filosofía"></option>
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="libro-titulo">Título del Libro <span class="required">*</span></label>
+                        <input type="text" id="libro-titulo" placeholder="Ej: Cien Años de Soledad" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="libro-autor">Autor <span class="required">*</span></label>
+                        <input type="text" id="libro-autor" placeholder="Ej: Gabriel García Márquez" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-4">
+                            <label for="libro-precio-venta">Precio Venta (Lps) <span class="required">*</span></label>
+                            <input type="number" step="0.01" min="0.01" id="libro-precio-venta" placeholder="Ej: 450.00" required>
+                        </div>
+                        <div class="form-group col-4">
+                            <label for="libro-precio-prestamo">Precio Préstamo (Lps) <span class="required">*</span></label>
+                            <input type="number" step="0.01" min="0.01" id="libro-precio-prestamo" placeholder="Ej: 50.00" required>
+                        </div>
+                        <div class="form-group col-4">
+                            <label for="libro-stock">Stock Físico <span class="required">*</span></label>
+                            <input type="number" min="0" step="1" id="libro-stock" placeholder="Ej: 5" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="libro-portada">URL de la Portada del Libro (Imagen)</label>
+                        <input type="text" id="libro-portada" placeholder="https://covers.openlibrary.org/b/isbn/9780553103540-M.jpg">
+                        <small class="field-hint">Enlace a la carátula oficial (si se deja vacío, el sistema generará una portada de respaldo).</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="libro-sinopsis">Sinopsis / Resumen de la Obra</label>
+                        <textarea id="libro-sinopsis" rows="2" placeholder="Breve descripción del argumento..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-libro')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-libro">Guardar Libro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL 2: REGISTRAR / EDITAR CLIENTE           -->
+    <!-- ============================================== -->
+    <div id="modal-cliente" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-cliente')">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="modal-cliente-title">Registrar Nuevo Cliente</h3>
+                <button class="modal-close-btn" onclick="cerrarModal('modal-cliente')">&times;</button>
+            </div>
+            <form id="form-cliente" onsubmit="guardarCliente(event)">
+                <div class="modal-body">
+                    <div id="modal-cliente-alert" class="alert alert-danger hidden"></div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="cliente-id">Identidad / DNI <span class="required">*</span></label>
+                            <input type="text" id="cliente-id" placeholder="Ej: 0301-2004-08765" required>
+                            <small class="field-hint">Número de identidad único.</small>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="cliente-rol">Rol del Usuario <span class="required">*</span></label>
+                            <select id="cliente-rol" required>
+                                <option value="Estudiante">Estudiante</option>
+                                <option value="Lector" selected>Lector</option>
+                                <option value="Comprador">Comprador</option>
+                                <option value="Bibliotecario">Bibliotecario</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cliente-nombre">Nombre Completo <span class="required">*</span></label>
+                        <input type="text" id="cliente-nombre" placeholder="Ej: Sophia Cerati" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="cliente-correo">Correo Electrónico <span class="required">*</span></label>
+                            <input type="email" id="cliente-correo" placeholder="ejemplo@correo.com" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="cliente-telefono">Teléfono <span class="required">*</span></label>
+                            <input type="text" id="cliente-telefono" placeholder="Ej: 9999-8888" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cliente-direccion">Dirección Física</label>
+                        <input type="text" id="cliente-direccion" placeholder="Ej: Col. Palmira, Tegucigalpa">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-cliente')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-cliente">Guardar Cliente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL 3: REGISTRAR PRÉSTAMO                   -->
+    <!-- ============================================== -->
+    <div id="modal-prestamo" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-prestamo')">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Registrar Préstamo de Libro</h3>
+                <button class="modal-close-btn" onclick="cerrarModal('modal-prestamo')">&times;</button>
+            </div>
+            <form id="form-prestamo" onsubmit="guardarPrestamo(event)">
+                <div class="modal-body">
+                    <div id="modal-prestamo-alert" class="alert alert-danger hidden"></div>
+
+                    <div class="form-group">
+                        <label for="prestamo-cliente">Seleccionar Cliente / Usuario <span class="required">*</span></label>
+                        <select id="prestamo-cliente" required>
+                            <!-- Dinámico -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prestamo-libro">Seleccionar Libro <span class="required">*</span></label>
+                        <select id="prestamo-libro" onchange="actualizarInfoPrestamo()" required>
+                            <!-- Dinámico -->
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="prestamo-dias">Plazo de Préstamo (Días) <span class="required">*</span></label>
+                            <input type="number" id="prestamo-dias" value="7" min="1" max="90" required onchange="actualizarInfoPrestamo()">
+                        </div>
+                        <div class="form-group col-6">
+                            <label>Fecha de Devolución Estimada</label>
+                            <input type="text" id="prestamo-fecha-estimada" readonly class="input-readonly">
+                        </div>
+                    </div>
+
+                    <div class="info-box-summary" id="prestamo-summary-box">
+                        <p><strong>Tarifa de Préstamo:</strong> <span id="prestamo-costo-unitario">Lps. 0.00</span></p>
+                        <p><strong>Stock Disponible:</strong> <span id="prestamo-stock-actual">0 unidades</span></p>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-prestamo')">Cancelar</button>
+                    <button type="submit" class="btn btn-purple">Confirmar Préstamo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL 4: REGISTRAR VENTA                      -->
+    <!-- ============================================== -->
+    <div id="modal-venta" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-venta')">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Registrar Venta de Libro</h3>
+                <button class="modal-close-btn" onclick="cerrarModal('modal-venta')">&times;</button>
+            </div>
+            <form id="form-venta" onsubmit="guardarVenta(event)">
+                <div class="modal-body">
+                    <div id="modal-venta-alert" class="alert alert-danger hidden"></div>
+
+                    <div class="form-group">
+                        <label for="venta-cliente">Seleccionar Cliente Comprador <span class="required">*</span></label>
+                        <select id="venta-cliente" required>
+                            <!-- Dinámico -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="venta-libro">Seleccionar Libro <span class="required">*</span></label>
+                        <select id="venta-libro" onchange="actualizarCalculoVenta()" required>
+                            <!-- Dinámico -->
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="venta-cantidad">Cantidad a Comprar <span class="required">*</span></label>
+                            <input type="number" id="venta-cantidad" value="1" min="1" required oninput="actualizarCalculoVenta()">
+                        </div>
+                        <div class="form-group col-6">
+                            <label>Precio Unitario</label>
+                            <input type="text" id="venta-precio-unitario" readonly class="input-readonly" value="Lps. 0.00">
+                        </div>
+                    </div>
+
+                    <div class="total-sale-banner">
+                        <span class="total-label">Total a Cobrar:</span>
+                        <span class="total-amount" id="venta-total-display">Lps. 0.00</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-venta')">Cancelar</button>
+                    <button type="submit" class="btn btn-emerald">Completar Venta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR ELIMINACIÓN -->
+    <div id="modal-confirm" class="modal-backdrop hidden">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <h3 id="modal-confirm-title">Confirmar Eliminación</h3>
+                <button class="modal-close-btn" onclick="cerrarModal('modal-confirm')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="modal-confirm-msg">¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-confirm')">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btn-confirm-accept">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALLE DE LIBRO (PORTADA GRANDE & DETALLES) -->
+    <div id="modal-detalle-libro" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-detalle-libro')">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-header">
+                <h3 id="detalle-libro-titulo">Título del Libro</h3>
+                <button class="modal-close-btn" onclick="cerrarModal('modal-detalle-libro')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="book-detail-wrapper">
+                    <div class="detail-cover-box" id="detalle-libro-cover-container">
+                        <!-- Portada grande -->
+                    </div>
+                    <div class="book-detail-grid">
+                        <div class="detail-badge" id="detalle-libro-genero">Género</div>
+                        <p><strong>Autor:</strong> <span id="detalle-libro-autor"></span></p>
+                        <p><strong>ISBN:</strong> <span id="detalle-libro-isbn"></span></p>
+                        <div class="detail-price-pill-row">
+                            <span class="detail-pill pill-gold">Venta: <strong id="detalle-libro-venta"></strong></span>
+                            <span class="detail-pill pill-purple">Préstamo: <strong id="detalle-libro-prestamo"></strong></span>
+                            <span class="detail-pill pill-emerald">Stock: <strong id="detalle-libro-stock"></strong></span>
+                        </div>
+                        <div class="detail-sinopsis-box">
+                            <strong>Sinopsis y Argumento:</strong>
+                            <p id="detalle-libro-sinopsis"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-detalle-libro')">Cerrar</button>
+                <button type="button" class="btn btn-purple" id="btn-detalle-prestar" onclick="prestarDesdeDetalle()">Pedir Prestado</button>
+                <button type="button" class="btn btn-emerald" id="btn-detalle-comprar" onclick="comprarDesdeDetalle()">Comprar Libro</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL 2FA (AUTENTICACIÓN DE DOS FACTORES)      -->
+    <!-- ============================================== -->
+    <div id="modal-2fa" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-2fa')">
+        <div class="modal-dialog modal-2fa-dialog">
+            <div class="modal-header modal-2fa-header">
+                <div class="modal-2fa-title-box">
+                    <div class="shield-icon-badge">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3>Autenticación de Dos Factores (2FA)</h3>
+                        <span class="sub-2fa">Seguridad Requerida para Acceso de Bibliotecario</span>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="cancelar2FA()">&times;</button>
+            </div>
+            <div class="modal-body modal-2fa-body">
+                <div class="twofa-intro-banner">
+                    <p>Para proteger el catálogo y las operaciones administrativas (registro de libros, modificación de precios, eliminación y configuración), ingresa el código temporal de 6 dígitos generado por tu aplicación autenticadora (Google Authenticator, Microsoft Authenticator o Authy).</p>
+                </div>
+
+                <!-- SELECTOR DE MÉTODO / QR DESPLEGABLE -->
+                <div class="twofa-qr-section">
+                    <button type="button" class="btn-toggle-qr" onclick="toggle2FAQRCode()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                        <span id="twofa-qr-toggle-label">Ver Código QR para Vincular App Móvil</span>
+                    </button>
+                    <div id="twofa-qr-container" class="twofa-qr-box hidden">
+                        <img id="twofa-qr-image" src="" alt="Código QR 2FA" class="twofa-qr-img">
+                        <div class="twofa-secret-info">
+                            <span class="twofa-secret-label">Clave Secreta Manual (Base32):</span>
+                            <code id="twofa-secret-code">JBSWY3DPEHPK3PXP</code>
+                            <span class="twofa-secret-help">Escanea el código con Google Authenticator o introduce la clave secreta.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ENTRADA DE 6 DÍGITOS -->
+                <div class="otp-inputs-wrapper">
+                    <label class="otp-label">Ingresa el Código de 6 Dígitos:</label>
+                    <div class="otp-boxes-row" id="otp-boxes-container">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" id="otp-0" autocomplete="off">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" id="otp-1" autocomplete="off">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" id="otp-2" autocomplete="off">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" id="otp-3" autocomplete="off">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" id="otp-4" autocomplete="off">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" id="otp-5" autocomplete="off">
+                    </div>
+                    <div id="twofa-error-msg" class="twofa-error-alert hidden"></div>
+                </div>
+
+                <!-- ASISTENTE DE PRUEBAS / EVALUACIÓN -->
+                <div class="twofa-demo-assistant">
+                    <div class="demo-badge-row">
+                        <span class="demo-tag">Modo Evaluación</span>
+                        <span class="timer-countdown" id="twofa-timer-tag">Actualiza en: <strong id="twofa-timer-sec">30</strong>s</span>
+                    </div>
+                    <div class="demo-code-display">
+                        <span>Código TOTP Actual: <strong id="twofa-live-totp-display">------</strong></span>
+                        <span class="separator">&bull;</span>
+                        <span>Código Maestro: <code>999888</code></span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm btn-quick-fill" onclick="autoFill2FACode()">
+                        ⚡ Rellenar Código Válido Automáticamente
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="cancelar2FA()">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-submit-2fa" onclick="enviarVerificacion2FA()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    Verificar y Acceder
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL FACTURACIÓN FISCAL & COMPROBANTE OFICIAL -->
+    <!-- ============================================== -->
+    <div id="modal-factura" class="modal-backdrop hidden" onclick="cerrarModalClickFuera(event, 'modal-factura')">
+        <div class="modal-dialog modal-factura-dialog">
+            <div class="modal-header modal-factura-header">
+                <div class="factura-header-left">
+                    <h3>Factura Oficial de Venta</h3>
+                    <span class="sub-factura" id="factura-modal-sub">Documento Fiscal Electrónico</span>
+                </div>
+                <div class="factura-header-actions">
+                    <button type="button" class="btn btn-sm btn-emerald btn-print-action" onclick="imprimirFacturaActual()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        Imprimir Factura
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline btn-pdf-action" onclick="descargarFacturaPdfActual()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Descargar PDF
+                    </button>
+                    <button class="modal-close-btn" onclick="cerrarModal('modal-factura')">&times;</button>
+                </div>
+            </div>
+            
+            <div class="modal-body modal-factura-body">
+                <!-- ÁREA IMPRIMIBLE DE LA FACTURA (RENDERIZADO FISCAL) -->
+                <div id="factura-printable-sheet" class="factura-sheet">
+                    <!-- ENCABEZADO DE LA EMPRESA & DATOS FISCALES -->
+                    <div class="fac-top-grid">
+                        <div class="fac-company-info">
+                            <div class="fac-brand-row">
+                                <div class="fac-mini-logo">
+                                    <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+                                        <circle cx="32" cy="32" r="30" stroke="#D4AF37" stroke-width="2.5" fill="#0B1120" />
+                                        <polygon points="32,13 14,23 50,23" fill="#D4AF37" />
+                                        <rect x="15" y="23" width="34" height="3" fill="#D4AF37" />
+                                        <rect x="17.5" y="26" width="3.2" height="18" fill="#D4AF37" />
+                                        <rect x="25.5" y="26" width="3.2" height="18" fill="#D4AF37" />
+                                        <rect x="35.3" y="26" width="3.2" height="18" fill="#D4AF37" />
+                                        <rect x="43.3" y="26" width="3.2" height="18" fill="#D4AF37" />
+                                        <rect x="12" y="44" width="40" height="4" fill="#D4AF37" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 class="fac-company-name">BIBLIOTECA CALIXO S.A.</h2>
+                                    <span class="fac-motto">Saber de la Gran Biblioteca de Alejandría</span>
+                                </div>
+                            </div>
+                            <p class="fac-company-meta"><strong>RTN:</strong> 0801-1990-123456</p>
+                            <p class="fac-company-meta">Bulevar Suyapa, Edificio Histórico de Letras, Tegucigalpa, Honduras</p>
+                            <p class="fac-company-meta">Tel: +504 2235-8899 / +504 9999-8888 &bull; facturacion@bibliotecacalixo.hn</p>
+                        </div>
+                        <div class="fac-fiscal-box">
+                            <div class="fac-doc-type">FACTURA FISCAL</div>
+                            <div class="fac-invoice-number" id="fac-render-numero">FAC-2026-0001</div>
+                            <div class="fac-fiscal-details">
+                                <p><strong>CAI:</strong> <span id="fac-render-cai">3A8C9B-7210EF-45D3B2-89A1C4-6729B1-04</span></p>
+                                <p><strong>Fecha Emisión:</strong> <span id="fac-render-fecha">22/09/2026</span></p>
+                                <p><strong>Fecha Límite:</strong> 31/12/2026</p>
+                                <p><strong>Rango Autorizado:</strong> 000-001-01-00000001 al 000-001-01-00005000</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DATOS DEL ADQUIRIENTE / CLIENTE -->
+                    <div class="fac-client-card">
+                        <div class="fac-client-col">
+                            <p><strong>CLIENTE:</strong> <span id="fac-render-cliente-nombre">Andrea Medina</span></p>
+                            <p><strong>DIRECCIÓN:</strong> <span id="fac-render-cliente-dir">Col. Kennedy, Tegucigalpa</span></p>
+                            <p><strong>CORREO:</strong> <span id="fac-render-cliente-correo">andrea@gmail.com</span></p>
+                        </div>
+                        <div class="fac-client-col">
+                            <p><strong>DNI / RTN:</strong> <span id="fac-render-cliente-id">0301-2004-08765</span></p>
+                            <p><strong>TELÉFONO:</strong> <span id="fac-render-cliente-tel">9999-8888</span></p>
+                            <p><strong>TIPO CLIENTE:</strong> <span id="fac-render-cliente-rol" class="badge-role-tag">Estudiante</span></p>
+                        </div>
+                    </div>
+
+                    <!-- TABLA DE DETALLE DE LA COMPRA -->
+                    <table class="fac-table-items">
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 10%;">CANT.</th>
+                                <th style="width: 50%;">DESCRIPCIÓN DE LA OBRA</th>
+                                <th style="width: 15%;">ISBN</th>
+                                <th class="text-right" style="width: 12%;">PRECIO UNIT.</th>
+                                <th class="text-right" style="width: 13%;">SUBTOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fac-render-table-body">
+                            <!-- Filas generadas dinámicamente -->
+                        </tbody>
+                    </table>
+
+                    <!-- RESUMEN DE TOTALES E IMPUESTOS -->
+                    <div class="fac-totals-wrapper">
+                        <div class="fac-letters-box">
+                            <p class="fac-letters-label">MONTO TOTAL EN LETRAS:</p>
+                            <p class="fac-letters-val" id="fac-render-total-letras">UN MIL CIENTO DIEZ LEMPIRAS CON 00/100 CTVS.</p>
+                            <div class="fac-terms-note">
+                                <strong>Garantía y Condiciones:</strong> Todo libro cuenta con 15 días calendario para reposición por vicio de imprenta presentando esta factura fiscal original.
+                            </div>
+                        </div>
+                        <div class="fac-calc-card">
+                            <div class="fac-calc-row">
+                                <span>Importe Exento:</span>
+                                <strong id="fac-render-exento">Lps. 0.00</strong>
+                            </div>
+                            <div class="fac-calc-row">
+                                <span>Importe Gravado 15%:</span>
+                                <strong id="fac-render-gravado">Lps. 965.22</strong>
+                            </div>
+                            <div class="fac-calc-row">
+                                <span>Descuentos y Rebajas:</span>
+                                <strong id="fac-render-descuento">Lps. 0.00</strong>
+                            </div>
+                            <div class="fac-calc-row">
+                                <span>I.S.V. (15%):</span>
+                                <strong id="fac-render-isv">Lps. 144.78</strong>
+                            </div>
+                            <div class="fac-total-grand-row">
+                                <span>TOTAL A PAGAR:</span>
+                                <strong id="fac-render-total-grand">Lps. 1,110.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PIE FISCAL Y CÓDIGO QR -->
+                    <div class="fac-footer-fiscal">
+                        <div class="fac-qr-box">
+                            <img id="fac-render-qr" src="" alt="QR Fiscal" class="fac-qr-img">
+                        </div>
+                        <div class="fac-fiscal-legend">
+                            <p class="legend-highlight">"LA FACTURA ES BENEFICIO DE TODOS, EXÍJALA"</p>
+                            <p class="legend-sub">ORIGINAL: CLIENTE &bull; COPIA: EMISOR</p>
+                            <p class="legend-system">Emisión Electrónica Fiscal Autorizada &bull; Biblioteca Calixo &bull; Sistema de Ventas y Préstamos</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="cerrarModal('modal-factura')">Cerrar</button>
+                <button type="button" class="btn btn-outline btn-pdf-action" onclick="descargarFacturaPdfActual()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Descargar Factura PDF
+                </button>
+                <button type="button" class="btn btn-emerald btn-print-action" onclick="imprimirFacturaActual()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Imprimir Factura
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT PRINCIPAL JAVASCRIPT -->
+    <script src="app.js"></script>
+</body>
+</html>

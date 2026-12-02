@@ -581,6 +581,22 @@ function handleStandaloneStoreRequest(endpoint, options = {}) {
 }
 
 export async function fetchApi(endpoint, options = {}) {
+  const currentRole = localStorage.getItem('calixo_active_role') || 'Lector';
+  const isAdminRole = currentRole === 'Bibliotecario';
+  const method = (options.method || 'GET').toUpperCase();
+
+  // Protección RBAC de Endpoints Administrativos (POST/PUT/DELETE de libros, clientes, reset y reportes)
+  const isRestrictedBookMutation =
+    endpoint.startsWith('/api/libros') && ['POST', 'PUT', 'DELETE'].includes(method);
+  const isRestrictedClientMutation =
+    endpoint.startsWith('/api/clientes') && ['POST', 'PUT', 'DELETE'].includes(method);
+  const isRestrictedAdminAction =
+    endpoint === '/api/reset' || endpoint.startsWith('/api/export');
+
+  if (!isAdminRole && (isRestrictedBookMutation || isRestrictedClientMutation || isRestrictedAdminAction)) {
+    throw new Error('Acceso Denegado (403 RBAC): Operación reservada exclusivamente para Bibliotecario (2FA).');
+  }
+
   // 1. Conexión Directa a Supabase (@supabase/supabase-js)
   if (isSupabaseConfigured()) {
     try {
@@ -599,17 +615,23 @@ export async function fetchApi(endpoint, options = {}) {
     const res = await fetch(endpoint, {
       headers: {
         'Accept': 'application/json',
+        'X-User-Role': currentRole,
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         ...options.headers,
       },
       ...options,
     });
+    if (res.status === 403) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Acceso Denegado (403 RBAC).');
+    }
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
       return await res.json();
     }
-  } catch {
+  } catch (err) {
+    if (err.message?.includes('403 RBAC')) throw err;
     // En producción estática (Vercel/Netlify) sin backend local, usar el motor standalone sincronizado
   }
 

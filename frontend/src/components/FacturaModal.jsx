@@ -176,7 +176,7 @@ export default function FacturaModal({ isOpen, onClose, factura }) {
               </div>
               <div className="flex justify-between py-1.5 border-t border-slate-300 font-bold text-sm text-slate-900">
                 <span>TOTAL A PAGAR:</span>
-                <span className="font-mono text-emerald-700">Lps. {Number(factura.totales?.total || 0).toFixed(2)}</span>
+                <span className="font-mono text-slate-900">Lps. {Number(factura.totales?.total || 0).toFixed(2)}</span>
               </div>
             </div>
           </div>

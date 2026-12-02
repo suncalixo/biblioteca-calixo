@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Search, Plus, Grid, List, BookOpen, ShoppingCart, 
   Calendar, Edit3, Trash2, SlidersHorizontal, 
@@ -22,6 +22,7 @@ export default function BooksView({
   onOpenReviews
 }) {
   const isLight = theme === 'light';
+  const isAdmin = activeRole === 'Bibliotecario';
 
   // Estados de Búsqueda Reactiva & Filtros Combinados
   const [search, setSearch] = useState('');
@@ -30,6 +31,13 @@ export default function BooksView({
   const [maxPrecio, setMaxPrecio] = useState(1500);
   const [viewMode, setViewMode] = useState('cards');
   const [sortBy, setSortBy] = useState('destacados');
+
+  // Si el usuario cambia a rol Cliente y estaba en el filtro administrativo 'agotado', regresar a 'todos'
+  useEffect(() => {
+    if (!isAdmin && estadoFilter === 'agotado') {
+      setEstadoFilter('todos');
+    }
+  }, [isAdmin, estadoFilter]);
 
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
@@ -156,15 +164,21 @@ export default function BooksView({
           {/* Controles Centrales y Derecha */}
           <div className="flex flex-wrap items-center gap-3 justify-between xl:justify-end">
             
-            {/* 2. Selector de Estado (Segmented Control Moderno) */}
+            {/* 2. Selector de Estado (Segmented Control Moderno — Oculta filtro 'Agotados' para Clientes) */}
             <div className={`flex items-center border rounded-lg p-1 ${
               isLight ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#0B0F17] border-[#334155]'
             }`}>
-              {[
-                { id: 'todos', label: 'Todos' },
-                { id: 'disponible', label: 'Disponibles' },
-                { id: 'agotado', label: 'Agotados' }
-              ].map(opt => {
+              {(isAdmin
+                ? [
+                    { id: 'todos', label: 'Todos' },
+                    { id: 'disponible', label: 'Disponibles' },
+                    { id: 'agotado', label: 'Agotados' }
+                  ]
+                : [
+                    { id: 'todos', label: 'Todos' },
+                    { id: 'disponible', label: 'Disponibles' }
+                  ]
+              ).map(opt => {
                 const active = estadoFilter === opt.id;
                 return (
                   <button
@@ -433,7 +447,11 @@ export default function BooksView({
                           : 'bg-rose-950/60 text-rose-400 border border-rose-500/30'
                       }`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${disponible ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-                        {disponible ? `${libro.stock} disp.` : 'Agotado'}
+                        {disponible
+                          ? isAdmin
+                            ? `${libro.stock} disp.`
+                            : 'Disponible'
+                          : 'Agotado'}
                       </span>
                     </div>
 
@@ -504,7 +522,7 @@ export default function BooksView({
                         Alquiler
                       </span>
                       <span className={`text-xs font-bold font-mono-code mt-0.5 ${
-                        isLight ? 'text-[#9A7415]' : 'text-[#D4AF37]'
+                        isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'
                       }`}>
                         Lps. {Number(libro.precio_prestamo || 0).toFixed(2)}
                       </span>
@@ -551,8 +569,8 @@ export default function BooksView({
                           onClick={() => onQuickSale(libro)}
                           className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                             isLight
-                              ? 'text-[#475569] hover:text-emerald-600 hover:bg-white'
-                              : 'text-[#94A3B8] hover:text-emerald-400 hover:bg-[#1E293B]'
+                              ? 'text-[#475569] hover:text-[#0F172A] hover:bg-white'
+                              : 'text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1E293B]'
                           }`}
                           title="Comprar Obra"
                         >
@@ -667,7 +685,7 @@ export default function BooksView({
                       <td className={`py-2.5 px-4 text-right font-mono-code font-semibold ${isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'}`}>
                         Lps. {Number(libro.precio_venta || 0).toFixed(2)}
                       </td>
-                      <td className={`py-2.5 px-4 text-right font-mono-code font-semibold ${isLight ? 'text-[#9A7415]' : 'text-[#D4AF37]'}`}>
+                      <td className={`py-2.5 px-4 text-right font-mono-code font-semibold ${isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'}`}>
                         Lps. {Number(libro.precio_prestamo || 0).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-4 text-center">
@@ -680,7 +698,11 @@ export default function BooksView({
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-rose-950/60 text-rose-400 border border-rose-500/30'
                         }`}>
-                          {disponible ? `${libro.stock} disp.` : 'Agotado'}
+                          {disponible
+                            ? isAdmin
+                              ? `${libro.stock} disp.`
+                              : 'Disponible'
+                            : 'Agotado'}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 text-right">
@@ -712,11 +734,7 @@ export default function BooksView({
                               <button
                                 type="button"
                                 onClick={() => onQuickSale(libro)}
-                                className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                                  isLight
-                                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                    : 'bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-400 border border-emerald-500/30'
-                                }`}
+                                className="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer btn-editorial-primary"
                               >
                                 Comprar
                               </button>

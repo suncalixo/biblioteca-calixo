@@ -6,7 +6,7 @@ Backend en Python con soporte de exportación Word, Excel, PDF y persistencia JS
 
 import os
 import io
-from flask import Flask, request, jsonify, send_file, send_from_directory
+from flask import Flask, request, jsonify, send_file, send_from_directory, redirect
 from flask_cors import CORS
 from manager import BibliotecaCalixo
 from models import ValidationError
@@ -18,6 +18,7 @@ import supabase_client
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 REACT_DIST_DIR = os.path.join(BASE_DIR, "static_dist")
+FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 
 app = Flask(__name__, static_folder=STATIC_DIR)
 CORS(app)
@@ -31,20 +32,33 @@ biblioteca = BibliotecaCalixo()
 # ==========================================================
 @app.route("/")
 def index():
-    if os.path.exists(os.path.join(REACT_DIST_DIR, "index.html")):
-        return send_from_directory(REACT_DIST_DIR, "index.html")
+    for d in (FRONTEND_DIST_DIR, REACT_DIST_DIR, STATIC_DIR):
+        if os.path.exists(os.path.join(d, "index.html")):
+            return send_from_directory(d, "index.html")
     return send_from_directory(STATIC_DIR, "index.html")
 
 @app.route("/assets/<path:path>")
 def react_assets(path):
-    assets_dir = os.path.join(REACT_DIST_DIR, "assets")
-    if os.path.exists(os.path.join(assets_dir, path)):
-        return send_from_directory(assets_dir, path)
+    for d in (FRONTEND_DIST_DIR, REACT_DIST_DIR, STATIC_DIR):
+        assets_dir = os.path.join(d, "assets")
+        if os.path.exists(os.path.join(assets_dir, path)):
+            return send_from_directory(assets_dir, path)
     return send_from_directory(STATIC_DIR, path)
 
 @app.route("/static/<path:path>")
 def static_files(path):
     return send_from_directory(STATIC_DIR, path)
+
+def _is_forbidden_client_role():
+    """Verifica si la petición proviene explícitamente de un rol de Cliente sin privilegios de Bibliotecario."""
+    role = (request.headers.get("X-User-Role") or "").strip().lower()
+    return role in ("lector", "lector general", "estudiante", "estudiante universitario", "comprador", "cliente")
+
+@app.route("/reportes")
+@app.route("/clientes")
+def protected_frontend_routes():
+    # Redirige al catálogo principal si un usuario intenta navegar directamente por URL a rutas administrativas
+    return redirect("/")
 
 @app.route("/<path:path>")
 def catch_all(path):
@@ -94,6 +108,8 @@ def get_generos():
 @app.route("/api/libros", methods=["POST"])
 def add_libro():
     try:
+        if _is_forbidden_client_role():
+            return jsonify({"success": False, "error": "Acceso Denegado (403 RBAC): Solo Bibliotecario (2FA) puede catalogar libros."}), 403
         supabase_client.verify_supabase_jwt(request.headers.get("Authorization", ""))
         data = request.get_json(force=True) or {}
         libro = biblioteca.registrar_libro(data)
@@ -112,6 +128,8 @@ def add_libro():
 @app.route("/api/libros/<isbn>", methods=["PUT"])
 def update_libro(isbn):
     try:
+        if _is_forbidden_client_role():
+            return jsonify({"success": False, "error": "Acceso Denegado (403 RBAC): Solo Bibliotecario (2FA) puede editar libros."}), 403
         supabase_client.verify_supabase_jwt(request.headers.get("Authorization", ""))
         data = request.get_json(force=True) or {}
         libro = biblioteca.editar_libro(isbn, data)
@@ -130,6 +148,8 @@ def update_libro(isbn):
 @app.route("/api/libros/<isbn>", methods=["DELETE"])
 def delete_libro(isbn):
     try:
+        if _is_forbidden_client_role():
+            return jsonify({"success": False, "error": "Acceso Denegado (403 RBAC): Solo Bibliotecario (2FA) puede eliminar libros."}), 403
         supabase_client.verify_supabase_jwt(request.headers.get("Authorization", ""))
         biblioteca.eliminar_libro(isbn)
         if supabase_client.is_supabase_configured():

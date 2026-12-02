@@ -2,10 +2,11 @@ import React from 'react';
 import { X, ShoppingCart, Calendar, Star, ShoppingBag } from 'lucide-react';
 import DynamicBookCover from './DynamicBookCover';
 
-export default function BookDetailModal({ isOpen, onClose, book, onLoan, onSale, onOpenReviews, onAddToCart }) {
+export default function BookDetailModal({ isOpen, onClose, book, activeRole = 'Lector', onLoan, onSale, onOpenReviews, onAddToCart }) {
   if (!isOpen || !book) return null;
 
   const disponible = (book.stock || 0) > 0;
+  const isAdmin = activeRole === 'Bibliotecario';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
@@ -46,7 +47,11 @@ export default function BookDetailModal({ isOpen, onClose, book, onLoan, onSale,
                       ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                       : 'bg-rose-500/15 text-rose-500 border border-rose-500/30'
                   }`}>
-                    {disponible ? `${book.stock} disp.` : 'Agotado'}
+                    {disponible
+                      ? isAdmin
+                        ? `${book.stock} disp.`
+                        : 'Disponible'
+                      : 'Agotado'}
                   </span>
                 </div>
 
@@ -78,11 +83,11 @@ export default function BookDetailModal({ isOpen, onClose, book, onLoan, onSale,
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="editorial-subsurface p-3 rounded-xl text-center">
                   <span className="text-[9px] uppercase tracking-wider text-theme-secondary font-bold block">Precio de Compra</span>
-                  <span className="text-base font-bold text-emerald-500 font-mono-code">Lps. {Number(book.precio_venta || 0).toFixed(2)}</span>
+                  <span className="text-base font-bold text-theme-price font-mono-code">Lps. {Number(book.precio_venta || 0).toFixed(2)}</span>
                 </div>
                 <div className="editorial-subsurface p-3 rounded-xl text-center">
                   <span className="text-[9px] uppercase tracking-wider text-theme-secondary font-bold block">Tarifa de Préstamo</span>
-                  <span className="text-base font-bold text-theme-gold font-mono-code">Lps. {Number(book.precio_prestamo || 0).toFixed(2)}</span>
+                  <span className="text-base font-bold text-theme-price font-mono-code">Lps. {Number(book.precio_prestamo || 0).toFixed(2)}</span>
                 </div>
               </div>
 
@@ -91,19 +96,19 @@ export default function BookDetailModal({ isOpen, onClose, book, onLoan, onSale,
                   type="button"
                   disabled={!disponible}
                   onClick={() => { onAddToCart(book); onClose(); }}
-                  className="p-2.5 bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-theme-gold hover:text-[#0B0F17] border border-[#D4AF37]/30 rounded-xl transition-all cursor-pointer disabled:opacity-40"
+                  className="p-2.5 btn-editorial-secondary rounded-xl transition-all cursor-pointer disabled:opacity-40"
                   title="Añadir a Carrito de Reservas"
                 >
-                  <ShoppingBag className="w-4 h-4" />
+                  <ShoppingBag className="w-4 h-4 text-theme-gold" />
                 </button>
 
                 <button
                   type="button"
                   disabled={!disponible}
                   onClick={() => { onClose(); onLoan(book); }}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 gold-glow-btn disabled:opacity-40 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 btn-editorial-secondary disabled:opacity-40 rounded-xl text-xs transition-all active:scale-95 cursor-pointer"
                 >
-                  <Calendar className="w-4 h-4" />
+                  <Calendar className="w-4 h-4 text-theme-gold" />
                   <span>Solicitar en Préstamo</span>
                 </button>
 
@@ -111,7 +116,7 @@ export default function BookDetailModal({ isOpen, onClose, book, onLoan, onSale,
                   type="button"
                   disabled={!disponible}
                   onClick={() => { onClose(); onSale(book); }}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 btn-editorial-primary disabled:opacity-40 rounded-xl text-xs transition-all active:scale-95 cursor-pointer"
                 >
                   <ShoppingCart className="w-4 h-4" />
                   <span>Comprar Libro</span>

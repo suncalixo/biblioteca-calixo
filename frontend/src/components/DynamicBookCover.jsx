@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BookOpen } from 'lucide-react';
 
 /**
@@ -27,6 +27,16 @@ export default function DynamicBookCover({
   const [imgSrc, setImgSrc] = useState(initialUrl);
   const [hasFailedAll, setHasFailedAll] = useState(false);
   const [triedOpenLib, setTriedOpenLib] = useState(false);
+
+  useEffect(() => {
+    const nextUrl =
+      coverUrl && (!coverUrl.startsWith('/static/') || isLocalHost)
+        ? coverUrl
+        : getOpenLibraryUrl(isbn) || coverUrl;
+    setImgSrc(nextUrl);
+    setHasFailedAll(false);
+    setTriedOpenLib(false);
+  }, [coverUrl, isbn, isLocalHost]);
 
   function getCleanIsbn(rawIsbn) {
     if (!rawIsbn) return '';

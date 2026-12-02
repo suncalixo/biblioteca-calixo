@@ -4,7 +4,7 @@ import {
   BookOpen, Users, ShoppingCart, Calendar, FileText,
   RotateCcw, Menu, X, Landmark,
   CheckCircle2, AlertCircle, ChevronLeft, Shield,
-  Sun, Moon, ShoppingBag, User
+  Sun, Moon, ShoppingBag, User, Lock, LogOut, KeyRound
 } from 'lucide-react';
 
 import { fetchApi } from './services/api';
@@ -23,13 +23,165 @@ import BookDetailModal from './components/BookDetailModal';
 import CartModal from './components/CartModal';
 import BookReviewsModal from './components/BookReviewsModal';
 import UserProfileModal from './components/UserProfileModal';
+import AuthModal from './components/AuthModal';
+import logoCalixo from './assets/logo-calixo.png';
 
 export default function App() {
-  // Navigation & Role State
+  // Navigation & Auth Session State
+  // El catálogo es 100% público sin iniciar sesión. Para pedir préstamos o comprar libros se solicita inicio de sesión.
   const [activeTab, setActiveTab] = useState('catalogo');
-  const [activeRole, setActiveRole] = useState('Bibliotecario');
+  const [authUser, setAuthUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('calixo_auth_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isAdminMode, setIsAdminMode] = useState(() => {
+    return localStorage.getItem('calixo_admin_mode') === 'true';
+  });
+  const [activeRole, setActiveRole] = useState(() => {
+    try {
+      const saved = localStorage.getItem('calixo_auth_user');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.role) return parsed.role;
+      }
+    } catch {
+      // default
+    }
+    return 'Lector';
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Modal de Inicio de Sesión / Registro estilo LVC
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAuthAction, setPendingAuthAction] = useState(null);
+  const [pendingAuthMessage, setPendingAuthMessage] = useState('');
+
+  const IS_DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true';
+  const isLoggedIn = Boolean(authUser);
+  const effectiveRole = isAdminMode ? activeRole : (authUser?.role || 'Lector');
+  const isAdmin = isAdminMode && effectiveRole === 'Bibliotecario';
+  const roleLabels = {
+    Lector: 'Lector General',
+    Estudiante: 'Estudiante Universitario',
+    Comprador: 'Comprador',
+    Bibliotecario: 'Bibliotecario (2FA)'
+  };
+
+  // Sincronizar rol activo en localStorage para cabeceras RBAC de API
+  useEffect(() => {
+    localStorage.setItem('calixo_active_role', effectiveRole);
+  }, [effectiveRole]);
+
+  // Atajo Ctrl + Shift + A o doble clic en el logo abre la ventana de Inicio de Sesión
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+        e.preventDefault();
+        setPendingAuthMessage('');
+        setAuthModalOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleLogoSecretClick = () => {};
+
+  const handleLogoDoubleClick = () => {
+    setPendingAuthMessage('');
+    setAuthModalOpen(true);
+  };
+
+  const handleAuthSuccess = (userObj) => {
+    setAuthUser(userObj);
+    localStorage.setItem('calixo_auth_user', JSON.stringify(userObj));
+
+    if (userObj.isAdmin) {
+      localStorage.setItem('calixo_admin_mode', 'true');
+      setIsAdminMode(true);
+      setActiveRole('Bibliotecario');
+      showToast(
+        'Bienvenido, Administrador',
+        `Sesión iniciada como ${userObj.nombre} (${userObj.email}). Panel Bibliotecario 2FA habilitado.`,
+        'success'
+      );
+    } else {
+      localStorage.removeItem('calixo_admin_mode');
+      setIsAdminMode(false);
+      setActiveRole(userObj.role || 'Lector');
+
+      // Asegurar que el cliente autenticado exista en la lista de clientes para sus préstamos y compras
+      setClientes(prev => {
+        const exists = prev.some(
+          c =>
+            String(c.id).toLowerCase() === String(userObj.id).toLowerCase() ||
+            (c.nombre && userObj.nombre && c.nombre.toLowerCase() === userObj.nombre.toLowerCase())
+        );
+        if (exists) return prev;
+        return [
+          {
+            id: userObj.id || `C-${prev.length + 1}`,
+            nombre: userObj.nombre,
+            email: userObj.email,
+            rol: userObj.role || 'Lector',
+            descuento: userObj.role === 'Estudiante' ? '25.0%' : '0.0%'
+          },
+          ...prev
+        ];
+      });
+
+      showToast(
+        `¡Bienvenido, ${userObj.nombre}!`,
+        'Ya puedes solicitar préstamos y adquirir obras literarias.',
+        'success'
+      );
+    }
+
+    if (pendingAuthAction) {
+      const actionToRun = pendingAuthAction;
+      setPendingAuthAction(null);
+      setPendingAuthMessage('');
+      setTimeout(() => actionToRun(userObj), 120);
+    }
+  };
+
+  // Guardián de Autenticación para Préstamos y Compras
+  const requireAuthForOperation = (actionFn, customMessage) => {
+    if (isLoggedIn || isAdmin) {
+      actionFn(authUser);
+      return;
+    }
+    setPendingAuthMessage(
+      customMessage || 'Inicia sesión o regístrate para solicitar préstamos o comprar libros.'
+    );
+    setPendingAuthAction(() => actionFn);
+    setAuthModalOpen(true);
+  };
+
+  const handleLogoutAdmin = () => {
+    localStorage.removeItem('calixo_admin_mode');
+    localStorage.removeItem('calixo_auth_user');
+    setAuthUser(null);
+    setIsAdminMode(false);
+    setActiveRole('Lector');
+    setActiveTab('catalogo');
+    showToast('Sesión Admin Cerrada', 'Has vuelto al catálogo público.', 'info');
+  };
+
+  const handleClientLogout = () => {
+    localStorage.removeItem('calixo_admin_mode');
+    localStorage.removeItem('calixo_auth_user');
+    setAuthUser(null);
+    setIsAdminMode(false);
+    setActiveRole('Lector');
+    setActiveTab('catalogo');
+    showToast('Sesión Finalizada', 'Has cerrado sesión correctamente.', 'info');
+  };
 
   // Gestión Global de Tema: Modo Oscuro ('dark') / Modo Claro ('light')
   const [theme, setTheme] = useState(() => {
@@ -442,8 +594,12 @@ export default function App() {
     loadAllData();
   };
 
-  // Reset System
+  // Reset System (Exclusivo Bibliotecario 2FA)
   const handleReset = async () => {
+    if (!isAdmin) {
+      showToast('Acceso Denegado', 'Solo el Bibliotecario (2FA) puede restaurar el catálogo base.', 'error');
+      return;
+    }
     if (!window.confirm('¿Deseas restaurar la base de datos a los valores originales requeridos (Dune, Juego de Tronos, Andrea Medina, etc.)?')) return;
     try {
       const res = await fetchApi('/api/reset', { method: 'POST' });
@@ -456,13 +612,133 @@ export default function App() {
     }
   };
 
-  const navItems = [
-    { id: 'catalogo', label: 'Catálogo por Géneros', icon: BookOpen, count: libros.length },
-    { id: 'prestamos', label: 'Préstamos y Alquileres', icon: Calendar, count: prestamos.filter(p => p.estado?.toLowerCase() !== 'devuelto').length },
-    { id: 'ventas', label: 'Ventas de Libros', icon: ShoppingCart, count: ventas.length },
-    { id: 'clientes', label: 'Clientes y Roles', icon: Users, count: clientes.length },
-    { id: 'reportes', label: 'Centro de Reportes', icon: FileText }
-  ];
+  // Perfil del cliente logueado según su cuenta iniciada o rol activo
+  const currentClient = React.useMemo(() => {
+    if (isAdmin) return null;
+    if (authUser && !authUser.isAdmin) {
+      const byEmailOrName = clientes.find(
+        c =>
+          (c.email && authUser.email && c.email.toLowerCase() === authUser.email.toLowerCase()) ||
+          (c.nombre && authUser.nombre && c.nombre.toLowerCase() === authUser.nombre.toLowerCase())
+      );
+      if (byEmailOrName) return byEmailOrName;
+      return {
+        id: authUser.id || 'C-02',
+        nombre: authUser.nombre,
+        email: authUser.email,
+        rol: authUser.role || effectiveRole
+      };
+    }
+    const byRole = clientes.find(
+      c => (c.rol || c.tipo || '').toLowerCase() === effectiveRole.toLowerCase()
+    );
+    if (byRole) return byRole;
+    const defaults = {
+      Estudiante: { id: 'C-01', nombre: 'Andrea Medina', rol: 'Estudiante' },
+      Lector: { id: 'C-02', nombre: 'Carlos Mendoza', rol: 'Lector' },
+      Comprador: { id: 'C-04', nombre: 'Marco Aurelio Soto', rol: 'Comprador' }
+    };
+    return defaults[effectiveRole] || defaults.Lector;
+  }, [clientes, effectiveRole, isAdmin, authUser]);
+
+  // Filtrado estricto de "Mis Préstamos" y "Mis Compras" para roles de Cliente
+  const visiblePrestamos = React.useMemo(() => {
+    if (isAdmin) return prestamos;
+    const matchingClientIds = new Set(
+      clientes
+        .filter(c => (c.rol || c.tipo || '').toLowerCase() === effectiveRole.toLowerCase())
+        .map(c => String(c.id || c.id_cliente).toLowerCase())
+    );
+    const matchingNames = new Set(
+      clientes
+        .filter(c => (c.rol || c.tipo || '').toLowerCase() === effectiveRole.toLowerCase())
+        .map(c => (c.nombre || '').toLowerCase())
+    );
+    if (currentClient?.id) matchingClientIds.add(String(currentClient.id).toLowerCase());
+    if (currentClient?.nombre) matchingNames.add(currentClient.nombre.toLowerCase());
+
+    return prestamos.filter(p => {
+      const pClientId = String(p.cliente_id || '').toLowerCase();
+      const pClientName = String(p.cliente || p.cliente_nombre || '').toLowerCase();
+      return matchingClientIds.has(pClientId) || matchingNames.has(pClientName);
+    });
+  }, [prestamos, clientes, effectiveRole, isAdmin, currentClient]);
+
+  const visibleVentas = React.useMemo(() => {
+    if (isAdmin) return ventas;
+    const matchingClientIds = new Set(
+      clientes
+        .filter(c => (c.rol || c.tipo || '').toLowerCase() === effectiveRole.toLowerCase())
+        .map(c => String(c.id || c.id_cliente).toLowerCase())
+    );
+    const matchingNames = new Set(
+      clientes
+        .filter(c => (c.rol || c.tipo || '').toLowerCase() === effectiveRole.toLowerCase())
+        .map(c => (c.nombre || '').toLowerCase())
+    );
+    if (currentClient?.id) matchingClientIds.add(String(currentClient.id).toLowerCase());
+    if (currentClient?.nombre) matchingNames.add(currentClient.nombre.toLowerCase());
+
+    return ventas.filter(v => {
+      const vClientId = String(v.cliente_id || '').toLowerCase();
+      const vClientName = String(v.cliente || v.cliente_nombre || '').toLowerCase();
+      return matchingClientIds.has(vClientId) || matchingNames.has(vClientName);
+    });
+  }, [ventas, clientes, effectiveRole, isAdmin, currentClient]);
+
+  // Guardián de Rutas RBAC (Bloquea acceso por URL o estado a /reportes y /clientes si no es Bibliotecario)
+  useEffect(() => {
+    const checkRouteGuard = () => {
+      const path = (window.location.pathname || '').toLowerCase();
+      const hash = (window.location.hash || '').toLowerCase();
+      const isRestrictedUrl =
+        path.includes('/reportes') ||
+        path.includes('/clientes') ||
+        hash.includes('reportes') ||
+        hash.includes('clientes');
+
+      if (!isAdmin && (isRestrictedUrl || activeTab === 'reportes' || activeTab === 'clientes')) {
+        if (isRestrictedUrl && window.history?.replaceState) {
+          window.history.replaceState(null, '', '/');
+        }
+        if (activeTab === 'reportes' || activeTab === 'clientes') {
+          setActiveTab('catalogo');
+        }
+        showToast(
+          'Acceso Restringido (RBAC)',
+          'Los módulos de Clientes y Reportes son exclusivos para Bibliotecario (2FA). Redirigido al catálogo.',
+          'error'
+        );
+      }
+    };
+
+    checkRouteGuard();
+    window.addEventListener('popstate', checkRouteGuard);
+    window.addEventListener('hashchange', checkRouteGuard);
+    return () => {
+      window.removeEventListener('popstate', checkRouteGuard);
+      window.removeEventListener('hashchange', checkRouteGuard);
+    };
+  }, [isAdmin, activeTab]);
+
+  // Menú Lateral Condicional según Sesión (Bibliotecario vs Cliente Logueado vs Visitante Público)
+  const navItems = isAdmin
+    ? [
+        { id: 'catalogo', label: 'Catálogo por Géneros', icon: BookOpen, count: libros.length },
+        { id: 'prestamos', label: 'Préstamos y Alquileres', icon: Calendar, count: prestamos.filter(p => p.estado?.toLowerCase() !== 'devuelto').length },
+        { id: 'ventas', label: 'Ventas de Libros', icon: ShoppingCart, count: ventas.length },
+        { id: 'clientes', label: 'Clientes y Roles', icon: Users, count: clientes.length },
+        { id: 'reportes', label: 'Centro de Reportes', icon: FileText }
+      ]
+    : isLoggedIn
+    ? [
+        { id: 'catalogo', label: 'Catálogo por Géneros', icon: BookOpen, count: libros.length },
+        { id: 'prestamos', label: 'Mis Préstamos', icon: Calendar, count: visiblePrestamos.filter(p => p.estado?.toLowerCase() !== 'devuelto').length },
+        { id: 'ventas', label: 'Mis Compras', icon: ShoppingCart, count: visibleVentas.length }
+      ]
+    : [
+        { id: 'catalogo', label: 'Catálogo por Géneros', icon: BookOpen, count: libros.length }
+      ];
 
   return (
     <div className={`flex h-screen overflow-hidden transition-colors duration-250 ${
@@ -511,14 +787,23 @@ export default function App() {
       >
         
         <div>
-          {/* Brand Header — BIBLIOTECA CALIXO + SABER DE ALEJANDRÍA completos sin puntos suspensivos */}
+          {/* Brand Header — BIBLIOTECA CALIXO + SABER DE ALEJANDRÍA completos sin puntos suspensivos (Acceso oculto Admin: Doble clic o 5 clics) */}
           <div className={`px-4 py-5 border-b flex items-center justify-between gap-2 ${
             isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'
           }`}>
-            <div className="flex items-center gap-2.5">
+            <div
+              onClick={handleLogoSecretClick}
+              onDoubleClick={handleLogoDoubleClick}
+              className="flex items-center gap-2.5 select-none cursor-pointer"
+              title="Biblioteca Calixo — Saber de Alejandría"
+            >
               <div className="relative shrink-0">
-                <div className="w-9 h-9 bg-gradient-to-br from-[#E5C158] via-[#D4AF37] to-[#9A7B1C] rounded-xl flex items-center justify-center text-[#0B0F17] shadow-md">
-                  <Landmark className="w-5 h-5 stroke-[2.2]" />
+                <div className="w-10 h-10 bg-white border border-[#D4AF37]/50 rounded-xl flex items-center justify-center p-0.5 shadow-md overflow-hidden">
+                  <img
+                    src={logoCalixo}
+                    alt="Escudo Calix"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 rounded-full ${
                   isLight ? 'border-[#F8FAFC]' : 'border-[#0B0F17]'
@@ -617,74 +902,123 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Sidebar Footer: Usuario Activo & Botón Restaurar */}
-        <div className={`p-4 border-t space-y-3 ${isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'}`}>
-          
-          {/* Card Usuario Activo */}
-          <div 
-            onClick={() => setUserProfileModalOpen(true)}
-            className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
-              isLight
-                ? 'bg-white border-[#E2E8F0] hover:border-[#D4AF37] shadow-xs'
-                : 'bg-[#1E293B] border-[#334155] hover:border-[#D4AF37]/40'
-            }`}
-            title="Ver Historial y Perfil de Usuario"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 flex items-center justify-center text-[#D4AF37] shrink-0">
-                <User className="w-4 h-4" />
-              </div>
+        {/* Sidebar Footer: Panel Inferior Izquierdo (Iniciar Sesión para visitantes | Sesión Activa para usuarios logueados) */}
+        <div className={`p-4 border-t space-y-2.5 ${isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'}`}>
+          {!isLoggedIn && !isAdminMode ? (
+            <div className="space-y-2">
               {!sidebarCollapsed && (
-                <div className="min-w-0 flex-1">
-                  <span className="text-[10px] text-[#64748B] uppercase tracking-wider block font-semibold">
-                    Sesión Activa
-                  </span>
-                  <div className="flex items-center justify-between mt-0.5">
-                    <span className={`text-xs font-bold truncate ${isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'}`}>
-                      {activeRole}
-                    </span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
-                </div>
+                <p className="text-[11px] text-[#64748B] leading-snug px-1">
+                  Catálogo de consulta libre. Inicia sesión para pedir préstamos o comprar libros.
+                </p>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingAuthMessage('');
+                  setAuthModalOpen(true);
+                }}
+                className="w-full gold-glow-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95"
+                title="Iniciar Sesión como Cliente o Administrador"
+              >
+                <User className="w-4 h-4 shrink-0" />
+                {!sidebarCollapsed && <span>Iniciar Sesión</span>}
+              </button>
             </div>
+          ) : (
+            <>
+              {/* Card Usuario Activo */}
+              <div 
+                onClick={() => setUserProfileModalOpen(true)}
+                className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
+                  isLight
+                    ? 'bg-white border-[#E2E8F0] hover:border-[#D4AF37] shadow-xs'
+                    : 'bg-[#1E293B] border-[#334155] hover:border-[#D4AF37]/40'
+                }`}
+                title="Ver Historial y Perfil de Usuario"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 flex items-center justify-center text-[#D4AF37] shrink-0">
+                    <User className="w-4 h-4" />
+                  </div>
+                  {!sidebarCollapsed && (
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] text-[#64748B] uppercase tracking-wider block font-semibold">
+                        Sesión Activa
+                      </span>
+                      <div className="flex items-center justify-between mt-0.5">
+                        <span className={`text-xs font-bold truncate ${isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'}`}>
+                          {isAdmin
+                            ? authUser?.nombre || 'Dylan Calix'
+                            : `${authUser?.nombre || currentClient?.nombre || roleLabels[effectiveRole]}`}
+                        </span>
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      </div>
+                      <span className={`text-[10px] font-medium block truncate ${isLight ? 'text-[#9A7415]' : 'text-[#D4AF37]'}`}>
+                        {isAdmin ? 'Bibliotecario (2FA)' : roleLabels[effectiveRole] || effectiveRole}
+                      </span>
+                    </div>
+                  )}
+                </div>
 
-            {!sidebarCollapsed && (
-              <div className={`mt-3 pt-2.5 border-t ${isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'}`} onClick={e => e.stopPropagation()}>
-                <label className="block text-[9.5px] uppercase tracking-wider text-[#64748B] mb-1 font-semibold">
-                  Cambiar Rol Operativo
-                </label>
-                <select
-                  value={activeRole}
-                  onChange={e => handleRoleChange(e.target.value)}
-                  className={`w-full px-2.5 py-1.5 border rounded-lg text-xs font-semibold focus:outline-none focus:border-[#D4AF37] cursor-pointer ${
-                    isLight
-                      ? 'bg-[#F8FAFC] border-[#E2E8F0] text-[#9A7415]'
-                      : 'bg-[#0B0F17] border-[#334155] text-[#D4AF37]'
-                  }`}
-                >
-                  <option value="Bibliotecario">Bibliotecario (2FA)</option>
-                  <option value="Estudiante">Estudiante Universitario</option>
-                  <option value="Lector">Lector General</option>
-                  <option value="Comprador">Comprador</option>
-                </select>
+                {/* Selector CAMBIAR ROL OPERATIVO: Exclusivo dentro de sesión de Administrador o IS_DEV_MODE */}
+                {!sidebarCollapsed && (isAdminMode || IS_DEV_MODE) && (
+                  <div className={`mt-3 pt-2.5 border-t ${isLight ? 'border-[#E2E8F0]' : 'border-[#334155]/70'}`} onClick={e => e.stopPropagation()}>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-[#64748B] mb-1 font-semibold">
+                      Cambiar Rol Operativo (Admin / Test)
+                    </label>
+                    <select
+                      value={effectiveRole}
+                      onChange={e => handleRoleChange(e.target.value)}
+                      className={`w-full px-2.5 py-1.5 border rounded-lg text-xs font-semibold focus:outline-none focus:border-[#D4AF37] cursor-pointer ${
+                        isLight
+                          ? 'bg-[#F8FAFC] border-[#E2E8F0] text-[#9A7415]'
+                          : 'bg-[#0B0F17] border-[#334155] text-[#D4AF37]'
+                      }`}
+                    >
+                      <option value="Bibliotecario">Bibliotecario (2FA)</option>
+                      <option value="Estudiante">Estudiante Universitario</option>
+                      <option value="Lector">Lector General</option>
+                      <option value="Comprador">Comprador</option>
+                    </select>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Botón Restaurar Datos */}
-          <button
-            onClick={handleReset}
-            className={`w-full flex items-center justify-center gap-2 py-2 px-3 border rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              isLight
-                ? 'bg-white hover:bg-[#F1F5F9] text-[#475569] hover:text-[#0F172A] border-[#E2E8F0] shadow-2xs'
-                : 'bg-[#1E293B]/60 hover:bg-[#1E293B] text-[#94A3B8] hover:text-[#F1F5F9] border-[#334155]'
-            } ${sidebarCollapsed ? 'p-2' : ''}`}
-            title="Restaurar Datos Predeterminados"
-          >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0 text-[#D4AF37]" />
-            {!sidebarCollapsed && <span>Restaurar Catálogo Base</span>}
-          </button>
+              {/* Botón Restaurar Catálogo Base: Exclusivo para Bibliotecario (2FA) */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className={`w-full flex items-center justify-center gap-2 py-2 px-3 border rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    isLight
+                      ? 'bg-white hover:bg-[#F1F5F9] text-[#475569] hover:text-[#0F172A] border-[#E2E8F0] shadow-2xs'
+                      : 'bg-[#1E293B]/60 hover:bg-[#1E293B] text-[#94A3B8] hover:text-[#F1F5F9] border-[#334155]'
+                  } ${sidebarCollapsed ? 'p-2' : ''}`}
+                  title="Restaurar Datos Predeterminados"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0 text-[#D4AF37]" />
+                  {!sidebarCollapsed && <span>Restaurar Catálogo Base</span>}
+                </button>
+              )}
+
+              {/* Botón de Salida: "Cerrar sesión admin" para Bibliotecario | "Cerrar sesión" para Cliente */}
+              <button
+                type="button"
+                onClick={isAdmin ? handleLogoutAdmin : handleClientLogout}
+                className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                  isLight
+                    ? 'text-rose-600 hover:bg-rose-50'
+                    : 'text-rose-400/85 hover:text-rose-300 hover:bg-rose-500/10'
+                }`}
+                title={isAdmin ? 'Cerrar sesión de administrador' : 'Cerrar sesión actual'}
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                {!sidebarCollapsed && (
+                  <span>{isAdmin ? 'Cerrar sesión admin' : 'Cerrar sesión'}</span>
+                )}
+              </button>
+            </>
+          )}
         </div>
 
       </aside>
@@ -711,24 +1045,24 @@ export default function App() {
                 isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'
               }`}>
                 {activeTab === 'catalogo' && 'Catálogo Editorial & Acervo Literario'}
-                {activeTab === 'prestamos' && 'Control de Préstamos y Alquileres'}
-                {activeTab === 'ventas' && 'Facturación Fiscal SAR & Registro de Ventas'}
-                {activeTab === 'clientes' && 'Directorio de Lectores y Membresías'}
-                {activeTab === 'reportes' && 'Centro Oficial de Reportes y Auditoría'}
+                {activeTab === 'prestamos' && (isAdmin ? 'Control de Préstamos y Alquileres' : 'Mis Préstamos y Alquileres')}
+                {activeTab === 'ventas' && (isAdmin ? 'Facturación Fiscal SAR & Registro de Ventas' : 'Mis Compras y Facturas SAR')}
+                {isAdmin && activeTab === 'clientes' && 'Directorio de Lectores y Membresías'}
+                {isAdmin && activeTab === 'reportes' && 'Centro Oficial de Reportes y Auditoría'}
               </h2>
               <p className={`text-xs hidden sm:block truncate ${isLight ? 'text-[#475569]' : 'text-[#94A3B8]'}`}>
                 {activeTab === 'catalogo' && 'Colección sincronizada con Open Library · Búsqueda reactiva y filtrado editorial'}
-                {activeTab === 'prestamos' && 'Seguimiento de circulación, plazos de entrega y devoluciones de inventario'}
-                {activeTab === 'ventas' && 'Emisión de comprobantes SAR en Lempiras (Lps.) con desglose de ISV 15%'}
-                {activeTab === 'clientes' && 'Gestión de perfiles académicos, roles de usuario y descuentos preferenciales'}
-                {activeTab === 'reportes' && 'Exportación ejecutiva en formatos PDF, Excel (.xlsx) y Word (.docx)'}
+                {activeTab === 'prestamos' && (isAdmin ? 'Seguimiento de circulación, plazos de entrega y devoluciones de inventario' : 'Consulta tus ejemplares activos en préstamo y fechas de entrega')}
+                {activeTab === 'ventas' && (isAdmin ? 'Emisión de comprobantes SAR en Lempiras (Lps.) con desglose de ISV 15%' : 'Historial de tus obras adquiridas y comprobantes fiscales SAR')}
+                {isAdmin && activeTab === 'clientes' && 'Gestión de perfiles académicos, roles de usuario y descuentos preferenciales'}
+                {isAdmin && activeTab === 'reportes' && 'Exportación ejecutiva en formatos PDF, Excel (.xlsx) y Word (.docx)'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             
-            {/* Stats Pills en Desktop */}
+            {/* Stats Pills en Desktop (Ingresos globales solo visibles para Bibliotecario Admin) */}
             <div className="hidden xl:flex items-center gap-2.5">
               <div className={`px-3 py-1.5 rounded-lg flex items-center gap-2 border ${
                 isLight ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#1E293B] border-[#334155]'
@@ -738,15 +1072,17 @@ export default function App() {
                 <span className={`text-xs font-bold font-mono-code ${isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'}`}>{libros.length}</span>
               </div>
 
-              <div className={`px-3 py-1.5 rounded-lg flex items-center gap-2 border ${
-                isLight ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#1E293B] border-[#334155]'
-              }`}>
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className={`text-[11px] ${isLight ? 'text-[#475569]' : 'text-[#94A3B8]'}`}>Ingresos:</span>
-                <span className={`text-xs font-semibold font-mono-code ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-                  Lps. {(stats.total_ingresos_ventas || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
+              {isAdmin && (
+                <div className={`px-3 py-1.5 rounded-lg flex items-center gap-2 border ${
+                  isLight ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#1E293B] border-[#334155]'
+                }`}>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className={`text-[11px] ${isLight ? 'text-[#475569]' : 'text-[#94A3B8]'}`}>Ingresos:</span>
+                  <span className={`text-xs font-semibold font-mono-code ${isLight ? 'text-[#0F172A]' : 'text-[#F1F5F9]'}`}>
+                    Lps. {(stats.total_ingresos_ventas || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Conmutador Dark / Light Mode con Etiqueta Clara */}
@@ -790,21 +1126,42 @@ export default function App() {
               )}
             </button>
 
-            {/* Acceso a Perfil / Historial */}
-            <button
-              onClick={() => setUserProfileModalOpen(true)}
-              className={`px-3 py-1.5 rounded-lg border flex items-center gap-2 transition-colors cursor-pointer ${
-                isLight
-                  ? 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#D4AF37] text-[#0F172A]'
-                  : 'bg-[#1E293B] border-[#334155] hover:border-[#D4AF37]/50 text-[#F1F5F9]'
-              }`}
-              title="Ver Perfil y Alertas de Vencimiento"
-            >
-              <Shield className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span className="text-xs font-semibold hidden sm:inline">
-                {activeRole}
-              </span>
-            </button>
+            {/* Insignia Superior Derecha: Botón "Iniciar Sesión" si es visitante público, o Perfil si inició sesión */}
+            {!isLoggedIn && !isAdminMode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingAuthMessage('');
+                  setAuthModalOpen(true);
+                }}
+                className="gold-glow-btn px-3.5 py-2 rounded-lg flex items-center gap-2 text-xs font-bold transition-all cursor-pointer active:scale-95"
+                title="Iniciar Sesión para préstamos, compras o administración"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Iniciar Sesión</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => setUserProfileModalOpen(true)}
+                className={`px-3 py-1.5 rounded-lg border flex items-center gap-2 transition-colors cursor-pointer ${
+                  isLight
+                    ? 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#D4AF37] text-[#0F172A]'
+                    : 'bg-[#1E293B] border-[#334155] hover:border-[#D4AF37]/50 text-[#F1F5F9]'
+                }`}
+                title="Ver Perfil y Alertas de Vencimiento"
+              >
+                {isAdmin ? (
+                  <Shield className="w-3.5 h-3.5 text-[#D4AF37]" />
+                ) : (
+                  <User className="w-3.5 h-3.5 text-[#D4AF37]" />
+                )}
+                <span className="text-xs font-semibold hidden sm:inline">
+                  {isAdmin
+                    ? `${authUser?.nombre || 'Dylan Calix'} · Bibliotecario (2FA)`
+                    : `${authUser?.nombre || currentClient?.nombre || roleLabels[effectiveRole]} · ${roleLabels[effectiveRole]}`}
+                </span>
+              </button>
+            )}
 
           </div>
 
@@ -818,51 +1175,95 @@ export default function App() {
               <BooksView
                 libros={libros}
                 generos={generos}
-                activeRole={activeRole}
+                activeRole={effectiveRole}
                 theme={theme}
                 onOpenBookModal={handleOpenNewBook}
                 onOpenEditModal={handleOpenEditBook}
                 onDeleteBook={handleDeleteBook}
                 onSelectBookDetail={b => { setSelectedBookForDetail(b); setDetailModalOpen(true); }}
-                onQuickLoan={b => { setSelectedBookForLoan(b); setPrestamoModalOpen(true); }}
-                onQuickSale={b => { setSelectedBookForSale(b); setVentaModalOpen(true); }}
-                onAddToCart={handleAddToCart}
+                onQuickLoan={b =>
+                  requireAuthForOperation(
+                    () => {
+                      setSelectedBookForLoan(b);
+                      setPrestamoModalOpen(true);
+                    },
+                    `Inicia sesión para solicitar en préstamo "${b.titulo}".`
+                  )
+                }
+                onQuickSale={b =>
+                  requireAuthForOperation(
+                    () => {
+                      setSelectedBookForSale(b);
+                      setVentaModalOpen(true);
+                    },
+                    `Inicia sesión para comprar "${b.titulo}".`
+                  )
+                }
+                onAddToCart={b =>
+                  requireAuthForOperation(
+                    () => handleAddToCart(b),
+                    `Inicia sesión para reservar o añadir "${b.titulo}" a tu carrito.`
+                  )
+                }
                 onOpenReviews={b => { setSelectedBookForReviews(b); setReviewsModalOpen(true); }}
               />
             )}
 
             {activeTab === 'prestamos' && (
               <PrestamosView
-                prestamos={prestamos}
+                prestamos={visiblePrestamos}
                 clientes={clientes}
                 libros={libros}
+                activeRole={effectiveRole}
+                currentClient={currentClient}
                 onDevolver={handleDevolverPrestamo}
-                onNewPrestamo={() => { setSelectedBookForLoan(null); setPrestamoModalOpen(true); }}
+                onNewPrestamo={() =>
+                  requireAuthForOperation(() => {
+                    setSelectedBookForLoan(null);
+                    setPrestamoModalOpen(true);
+                  })
+                }
               />
             )}
 
             {activeTab === 'ventas' && (
               <VentasView
-                ventas={ventas}
+                ventas={visibleVentas}
                 clientes={clientes}
                 libros={libros}
+                activeRole={effectiveRole}
+                currentClient={currentClient}
                 onOpenFactura={handleOpenFactura}
-                onNewVenta={() => { setSelectedBookForSale(null); setVentaModalOpen(true); }}
+                onNewVenta={() =>
+                  requireAuthForOperation(() => {
+                    setSelectedBookForSale(null);
+                    setVentaModalOpen(true);
+                  })
+                }
               />
             )}
 
-            {activeTab === 'clientes' && (
+            {isAdmin && activeTab === 'clientes' && (
               <ClientesView
                 clientes={clientes}
-                activeRole={activeRole}
+                activeRole={effectiveRole}
                 onOpenClienteModal={() => { setEditingCliente(null); setClienteModalOpen(true); }}
                 onOpenEditCliente={c => { setEditingCliente(c); setClienteModalOpen(true); }}
                 onDeleteCliente={handleDeleteCliente}
               />
             )}
 
-            {activeTab === 'reportes' && (
-              <ReportsView stats={stats} librosCount={libros.length} ventasCount={ventas.length} prestamosCount={prestamos.length} />
+            {isAdmin && activeTab === 'reportes' && (
+              <ReportsView
+                stats={stats}
+                libros={libros}
+                prestamos={prestamos}
+                ventas={ventas}
+                librosCount={libros.length}
+                ventasCount={ventas.length}
+                prestamosCount={prestamos.length}
+                onNotify={showToast}
+              />
             )}
 
           </div>
@@ -925,10 +1326,32 @@ export default function App() {
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         book={selectedBookForDetail}
-        onLoan={b => { setSelectedBookForLoan(b); setPrestamoModalOpen(true); }}
-        onSale={b => { setSelectedBookForSale(b); setVentaModalOpen(true); }}
+        activeRole={effectiveRole}
+        onLoan={b =>
+          requireAuthForOperation(
+            () => {
+              setSelectedBookForLoan(b);
+              setPrestamoModalOpen(true);
+            },
+            `Inicia sesión para solicitar en préstamo "${b.titulo}".`
+          )
+        }
+        onSale={b =>
+          requireAuthForOperation(
+            () => {
+              setSelectedBookForSale(b);
+              setVentaModalOpen(true);
+            },
+            `Inicia sesión para comprar "${b.titulo}".`
+          )
+        }
         onOpenReviews={b => { setSelectedBookForReviews(b); setReviewsModalOpen(true); }}
-        onAddToCart={handleAddToCart}
+        onAddToCart={b =>
+          requireAuthForOperation(
+            () => handleAddToCart(b),
+            `Inicia sesión para añadir "${b.titulo}" a tu carrito.`
+          )
+        }
       />
 
       {/* Nuevos Modales Implementados */}
@@ -947,17 +1370,30 @@ export default function App() {
         isOpen={reviewsModalOpen}
         onClose={() => setReviewsModalOpen(false)}
         book={selectedBookForReviews}
-        activeUser={activeRole}
+        activeUser={effectiveRole}
       />
 
       <UserProfileModal
         isOpen={userProfileModalOpen}
         onClose={() => setUserProfileModalOpen(false)}
-        activeRole={activeRole}
+        activeRole={effectiveRole}
         clientes={clientes}
         prestamos={prestamos}
         ventas={ventas}
         onOpenFactura={handleOpenFactura}
+      />
+
+      {/* Pantalla de Inicio de Sesión / Registro estilo LVC (Cliente & Admin dylan.calix@ujcv.edu.hn) */}
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingAuthAction(null);
+          setPendingAuthMessage('');
+        }}
+        onLoginSuccess={handleAuthSuccess}
+        logoUrl={logoCalixo}
+        pendingActionMessage={pendingAuthMessage}
       />
 
     </div>
